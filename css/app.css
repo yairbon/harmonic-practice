@@ -208,3 +208,13 @@ dialog::backdrop{background:#0009}dialog>.row:first-child{position:sticky;top:-1
 .weak{display:grid;grid-template-columns:1fr auto;gap:4px 10px;border-top:1px solid var(--line);padding:11px 0}.weak .n{font-variant-numeric:tabular-nums}.weak .row{grid-column:1/-1}.weak .btn{min-height:42px}.weak .spec{height:15px}
 input[type=date]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;margin-top:8px}
 @media(min-width:900px){.quick{grid-template-columns:1.3fr 1fr 1fr}.quick a:first-child{grid-column:auto}.clues,.exams{grid-template-columns:1fr 1fr}.clock{margin:-32px -32px 0;padding:14px 32px}dialog{margin:auto;border-radius:18px}}
+/* typed answers, theorems, exam time */
+.ans{margin:4px 0 18px}.af{padding:12px 0;border-top:1px solid var(--line)}.af label{display:block;margin-bottom:6px}.af input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:8px 12px;font:inherit;font-size:1.15rem;text-align:left}
+.af input:focus{border-color:var(--time);outline:0}.af.ok input{border-color:var(--ok)}.af.bad input{border-color:var(--bad)}.prev{min-height:0;text-align:left}.prev .mute{display:block;text-align:right;padding-top:6px}.fb{border-radius:10px;padding:9px 14px;background:var(--soft-bad)}.af.ok .fb{background:var(--soft-ok)}
+.pad{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.pad button{min-width:46px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:1.1rem;cursor:pointer;padding:4px 10px}
+.or{border-top:1px solid var(--line);padding-top:16px}
+.thm{border-top:1px solid var(--line)}.thm summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;font-weight:600}.thm summary:before{content:"+";font-size:1.3rem;width:1.1rem;color:var(--time)}.thm[open] summary:before{content:"−"}.thm h4{margin:10px 0 2px;color:var(--mute);font-size:.98rem}.thm p{margin:4px 0 10px}.thm .cite{padding:10px 14px;border-radius:10px;background:var(--soft-t)}
+.opt.ck .k{width:26px;height:26px;border:2px solid var(--mute);border-radius:7px;display:grid;place-items:center;line-height:1}.case{font-size:1.12rem;line-height:1.7}
+.grade.two{grid-template-columns:1fr 1fr;margin:8px 0}.grade .right{background:var(--soft-ok);border-color:var(--ok);opacity:1}.grade .wrong{background:var(--soft-bad);border-color:var(--bad);opacity:1}
+.mins{display:flex}.mins button{flex:1;line-height:1.25;padding:9px 4px}.mins b,.mins span{display:block}.mins span{font-size:.86rem}
+.why.na{background:var(--card);border:1px solid var(--line)}

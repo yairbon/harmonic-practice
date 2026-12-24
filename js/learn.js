@@ -12,6 +12,7 @@ export const guideHTML=(c,id)=>{const t=c.TD[id],g=c.G.guides[id];if(!g)return '
   <h3>איך מזהים בשאלה</h3><ul class="box">${g.see.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>
   <h3>המתכון</h3><ol class="recipe box">${g.do.map(x=>`<li>${rich(x)}</li>`).join('')}</ol>
   <h3>איפה מאבדים נקודות</h3><ul class="pits box"><li>${esc(t.trap)}</li>${g.pit.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>
+  ${c.G.theorems.filter(x=>x.topics.includes(id)).map(x=>`<h3>המשפט לציטוט</h3>${thmHTML(x)}`).join('')}
   <div class="row">${ex?`<a class="btn main" href="#/q/${g.ex}">דוגמה מלאה: ${rich(ex.title)}</a>`:''}${n?`<button class="btn" data-topic="${id}">תרגול הנושא (${n})</button>`:''}</div>`};
 export function guide(c,id){
   const t=c.TD[id];if(!t)return learn(c);
@@ -19,14 +20,17 @@ export function guide(c,id){
   c.view.onclick=e=>{const b=e.target.closest('[data-topic]');b&&c.topic(b.dataset.topic)};
 }
 export const sheetHTML=()=>`<div class="sheet">${SHEET.map(([h,rows,w])=>`<section class="panel"><h2>${h}</h2><table>${rows.map(([a,b])=>`<tr><td style="width:26%">${rich(a)}</td><td style="max-width:0" class="box">${rich(b)}</td></tr>`).join('')}</table>${w?`<div class="note box">${rich(w)}</div>`:''}</section>`).join('')}</div>`;
+const thmHTML=x=>`<details class="thm"><summary>${rich(x.name)}</summary><h4>מה חייבים לבדוק</h4><ul class="box">${x.cond.map(a=>`<li>${rich(a)}</li>`).join('')}</ul><h4>מה מקבלים</h4><p class="box">${rich(x.then)}</p><h4>איך כותבים בבחינה</h4><p class="box cite">${rich(x.cite)}</p><h4>מה לא צריך</h4><ul class="box">${x.no.map(a=>`<li><b>${rich(a.t)}.</b> ${rich(a.w)}</li>`).join('')}</ul><p class="mute">ברשימות הקורס: ${/^\d/.test(x.num)?'משפט ':''}${x.num}, עמ׳ ${x.page}. הניסוח כאן מקוצר.</p></details>`;
 let tab='clues';
 export function learn(c){
   c.view.className='wide';
   const body={clues:()=>`<p>הרמז בנוסח השאלה, ולידו הכלי שפותח אותה. לחיצה פותחת את המדריך.</p><div class="clues">${c.G.clues.map(([a,b,t])=>`<a href="#/guide/${t}"><span class="box">${rich(a)}</span><b class="box">${rich(b)}</b></a>`).join('')}</div>`,
     guides:()=>`<p>לכל נושא: הרעיון, איך מזהים, מתכון, ודוגמה פתורה מהבחינות או מחומרי הקורס.</p>${c.topics.archetypes.map(a=>`<section class="panel ${c.side(a.id)}"><h2>${esc(a.name)}</h2><div class="glist">${c.topics.topics.filter(t=>t.archetype===a.id).map(t=>`<a href="#/guide/${t.id}"><b>${esc(t.name)}</b>${c.spec(t)}</a>`).join('')}</div></section>`).join('')}`,
+    thms:()=>`<p>לכל משפט: מה בודקים, מה מקבלים, ומשפט מוכן לכתיבה בבחינה. <a href="#/drill">לתרגול המשפטים</a></p>${c.topics.archetypes.map(a=>{const l=c.G.theorems.filter(x=>c.TD[x.topics[0]].archetype===a.id);return l.length?`<section class="panel ${c.side(a.id)}"><h2>${esc(a.name)}</h2>${l.map(thmHTML).join('')}</section>`:''}).join('')}`,
     sheet:()=>`<p class="mute">לפי דף הנוסחאות של הקורס. בספרים אחרים הקבועים יושבים במקום אחר.</p>${sheetHTML()}`}[tab]();
-  c.view.innerHTML=`<h1>לימוד</h1><div class="seg wideseg">${[['clues','איזה כלי'],['guides','מדריכים'],['sheet','נוסחאות']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>${body}`;
+  c.view.innerHTML=`<h1>לימוד</h1><div class="seg wideseg">${[['clues','איזה כלי'],['guides','מדריכים'],['thms','משפטים'],['sheet','נוסחאות']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>${body}`;
   c.view.onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;learn(c);fitMath(c.view)}};
+  for(const t of c.view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);
 }
 
 /* ---------- quick drill ---------- */
@@ -36,10 +40,13 @@ export function drill(c){
   if(!D){
     c.view.innerHTML=`<h1>תרגול בזק</h1><section class="panel tm"><h2>איזה כלי פותח?</h2><p>עשר שאלות מהנושאים השכיחים. רק בוחרים את הצעד הראשון, בלי לפתור. בערך חמש דקות.</p><button class="btn main" data-d="tool" ${c.qs.length?'':'disabled'}>התחלה</button></section>
     <section class="panel tm"><h2>איפה המלכודת?</h2><p>אותו רעיון, על הטעות הנפוצה בכל שאלה.</p><button class="btn main" data-d="trap" ${c.qs.length?'':'disabled'}>התחלה</button></section>
+    <section class="panel fr"><h2>משפטים ותנאים</h2><p>אילו תנאים חייבים לבדוק, והאם השימוש במשפט תקין. עשר שאלות קצרות מתוך 21 המשפטים של הקורס.</p><button class="btn main" data-d="thm">התחלה</button></section>
     <section class="panel fr"><h2>כרטיסיות נוסחאות</h2><p>רואים צד אחד, אומרים בקול את השני, ומגלים. מה שלא ידעתם חוזר ראשון.</p><button class="btn main" data-d="cards">התחלה</button></section>`;
   }else if(D.k==='cards'){
     const x=D.l[D.i];if(!x)return end(c);
     c.view.innerHTML=`${bar()}<section class="panel fr flash"><p class="mute">${x.h}</p><div class="big box">${rich(x.a)}</div>${D.open?`<div class="back box">${rich(x.b)}</div><div class="row"><button class="btn main" data-kn="1">ידעתי</button><button class="btn" data-kn="0">עוד לא</button></div>`:'<button class="btn main" data-open>לגלות</button>'}</section>`;
+  }else if(D.k==='thm'){
+    const x=D.l[D.i];if(!x)return end(c);c.view.innerHTML=bar()+thmItem(c,x);for(const t of c.view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);
   }else{
     const q=c.byId[D.l[D.i]];if(!q)return end(c);const o=D.k==='tool'?q.first_step:q.trap;
     c.view.innerHTML=`${bar()}<section class="panel ${c.side(q.exam_archetype)}"><h2>${rich(q.title)}</h2><p class="mute">${esc(q.source.label)}</p><div class="box">${rich(q.body)}</div></section>
@@ -48,14 +55,30 @@ export function drill(c){
   }
   c.view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.d){const P=S.state();
-      if(d.d==='cards'){const l=SHEET.slice(0,7).flatMap(([h,r],i)=>r.map(([a,b],j)=>({id:`c${i}-${j}`,h,a,b})));D={k:'cards',i:0,ok:0,l:shuffle(l).sort((x,y)=>(P.cards[x.id]?.box||0)-(P.cards[y.id]?.box||0)).slice(0,12)}}
+      if(d.d==='thm')D={k:'thm',i:0,ok:0,l:thmPick(c,P.cards)};
+      else if(d.d==='cards'){const l=SHEET.slice(0,7).flatMap(([h,r],i)=>r.map(([a,b],j)=>({id:`c${i}-${j}`,h,a,b})));D={k:'cards',i:0,ok:0,l:shuffle(l).sort((x,y)=>(P.cards[x.id]?.box||0)-(P.cards[y.id]?.box||0)).slice(0,12)}}
       else{const k=d.d==='tool'?'first':'trap',h=shuffle(c.qs.filter(q=>q.exam_frequency==='high')).sort((x,y)=>(P.steps[x.id]?.[k]??-1)-(P.steps[y.id]?.[k]??-1));D={k:d.d,i:0,ok:0,l:h.slice(0,10).map(q=>q.id)}}}
+    else if(d.c!=null){D.p=new Set(D.p);D.p.has(+d.c)?D.p.delete(+d.c):D.p.add(+d.c)}
+    else if('done' in d||d.u!=null){const x=D.l[D.i];D.u=d.u!=null?d.u==='1':null;D.fin=1;D.good=x.j<0?x.o.every((a,i)=>a.ok===!!D.p?.has(i)):x.t.cases[x.j].ok===D.u;D.ok+=D.good;S.card(x.id,D.good)}
     else if('open' in d)D.open=1;
     else if(d.kn){S.card(D.l[D.i].id,+d.kn);D.ok+=+d.kn;D.open=0;D.i++}
     else if(d.o){D.a=+d.o;const q=c.byId[D.l[D.i]],k=D.k==='tool'?'first':'trap',ok=D.a===(k==='first'?q.first_step:q.trap).answer;D.ok+=ok;S.recordStep(q.id,k,ok);if(!ok)S.logError(q.id,k)}
-    else if('next' in d){D.a=null;D.i++}
+    else if('next' in d){D.a=null;D.p=null;D.fin=0;D.i++}
     else if('stop' in d)D=null;else return;
-    const y=scrollY;drill(c);fitMath(c.view);scrollTo(0,d.o?y:0);c.due()};
+    const y=scrollY;drill(c);fitMath(c.view);scrollTo(0,d.o||d.c!=null||d.u!=null||'done' in d?y:0);c.due()};
+}
+/** Weak cards first; a frequent topic pulls its theorem forward. At most four of ten ask for the conditions. */
+function thmPick(c,B){
+  const all=c.G.theorems.flatMap(t=>[-1,...t.cases.keys()].map(j=>({t,j,id:`t:${t.id}:${j}`,s:(B[`t:${t.id}:${j}`]?.box??.5)*12-Math.random()*(4+c.TD[t.topics[0]].exam_count)}))).sort((a,b)=>a.s-b.s),l=[],n={};
+  let q=0;for(const x of all){if(l.length===10)break;if((n[x.t.id]||0)>=2||x.j<0&&q>=4)continue;n[x.t.id]=(n[x.t.id]||0)+1;if(x.j<0){q++;x.o=shuffle([...x.t.cond.map(t=>({t,ok:true})),...x.t.no.map(a=>({t:a.t,w:a.w,ok:false}))])}l.push(x)}
+  return shuffle(l);
+}
+function thmItem(c,x){
+  const t=x.t,f=D.fin,side=c.side(c.TD[t.topics[0]].archetype),nx=`<div class="row"><button class="btn main" data-next>הבאה</button></div>`;
+  if(x.j<0)return `<section class="panel ${side}"><h2>${rich(t.name)}</h2><p class="mute">המסקנה</p><div class="box">${rich(t.then)}</div></section><section class="stage live"><h2>מה חייבים לבדוק כדי לקבל אותה?</h2><p class="mute">מסמנים את כל התנאים הדרושים, ורק אותם.</p>${x.o.map((a,i)=>{const p=!!D.p?.has(i);return `<button class="opt ck ${f?a.ok?'ok':p?'no':'':p?'pick1':''}" data-c="${i}" aria-pressed="${p}" ${f?'disabled':''}><span class="k">${p?'✓':''}</span><span>${rich(a.t)}</span></button>${f&&a.ok&&!p?'<div class="why no"><b>חסר.</b> זה תנאי שחייבים לבדוק.</div>':f&&!a.ok?`<div class="why ${p?'no':'na'} box"><b>לא נדרש.</b> ${rich(a.w)}</div>`:''}`}).join('')}
+    ${f?`<div class="say box ${D.good?'ok':'bad'}"><b>${D.good?'בדיוק.':'לא מדויק.'}</b> כך כותבים בבחינה: ${rich(t.cite)}</div>${nx}`:`<button class="btn main" data-done ${D.p?.size?'':'disabled'}>בדיקה</button>`}</section>`;
+  const k=t.cases[x.j];
+  return `<section class="panel ${side}"><p class="mute">${rich(t.name)}</p><div class="box case">${rich(k.t)}</div></section><section class="stage live"><h2>השימוש במשפט תקין?</h2><div class="grade two">${[[1,'תקין'],[0,'לא תקין']].map(([v,l])=>`<button class="btn ${f?(k.ok===!!v?'right':D.u===!!v?'wrong':''):''}" data-u="${v}" ${f?'disabled':''}>${l}</button>`).join('')}</div>${f?`<div class="say box ${D.good?'ok':'bad'}"><b>${D.good?'נכון.':k.ok?'השימוש דווקא תקין.':'השימוש לא תקין.'}</b> ${rich(k.w)}</div>${thmHTML(t)}${nx}`:''}</section>`;
 }
 const bar=()=>`<div class="row sp"><span class="mute">${D.i+1} מתוך ${D.l.length}</span><button class="btn text" data-stop>סיום</button></div><div class="track thin"><i style="width:${D.i/D.l.length*100}%"></i></div>`;
 function end(c){const {ok,l}=D;D=null;c.view.innerHTML=`<h1>${ok} מתוך ${l.length}</h1><section class="panel"><p>${ok===l.length?'הכול נכון.':'מה שלא יצא נשמר, ויחזור ראשון בפעם הבאה.'}</p><div class="row"><a class="btn main" href="#/drill" data-again>עוד סבב</a><a class="btn" href="#/">לדף הבית</a></div></section>`;c.view.onclick=e=>{if(e.target.closest('[data-again]')){e.preventDefault();drill(c);scrollTo(0,0)}}}
@@ -76,8 +99,8 @@ export function exam(c,id){
   const l=examQs(c.qs,id),name=c.topics.exams.find(e=>e.id===id).label,num=r=>r.split('-')[1].replace(/([a-d])$/,(_,x)=>' '+{a:'א',b:'ב',c:'ג',d:'ד'}[x]),sum=l.reduce((a,[r,q])=>a+pt(r,q),0),more=examQs(c.qs,id,true);
   if(X?.id!==id){
     view.innerHTML=`<h1>בחינה ${esc(name)}</h1><section class="panel tm"><p><b>${l.length} סעיפים, ${sum} נקודות.</b> השאלות מופיעות בלי רמזים. פותרים על דף, ובסוף מקבלים פתרון מלא לכל שאלה ונותנים לעצמכם ניקוד.</p>
-    ${X?`<p class="note">יש בחינה אחרת פתוחה. התחלה כאן תסגור אותה.</p>`:''}<h3>כמה זמן?</h3><div class="seg" id="mins">${[90,120,150,180].map(m=>`<button data-m="${m}" aria-pressed="${m===180}">${m} דק׳</button>`).join('')}</div><p class="mute">הבחינה עצמה נמשכת 3 שעות, עם מחשבון פשוט.</p>${more.length?`<p class="mute">${/^E1/.test(id)?'שאלה 9 בבחינה הזו הייתה למשרתי מילואים בלבד':'שאלה 5 בבחינה הזו הייתה לקבוצה אחת בלבד'}, ולכן היא לא נכללת בציון. <a href="#/q/${more[0][1].id}">לפתור אותה בנפרד</a></p>`:''}<div class="row"><button class="btn main" data-begin>להתחיל</button><a class="btn text" href="#/exam">לכל הבחינות</a></div></section>`;
-    view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b);else{X={id,start:Date.now(),min:+view.querySelector('#mins [aria-pressed=true]').dataset.m,mc:{},pt:{},done:false};keepX();exam(c,id);fitMath(view);scrollTo(0,0)}};return}
+    ${X?`<p class="note">יש בחינה אחרת פתוחה. התחלה כאן תסגור אותה.</p>`:''}<h3>כמה זמן?</h3><div class="seg mins" id="mins">${[[120,'קצר'],[180,'רגיל'],[225,'תוספת 25%'],[270,'תוספת 50%']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===(S.state().settings.mins||180)}"><b>${m}</b><span>${l}</span></button>`).join('')}</div><p class="mute">בדקות. הבחינה עצמה נמשכת 3 שעות, עם מחשבון פשוט. הבחירה נשמרת לפעם הבאה.</p>${more.length?`<p class="mute">${/^E1/.test(id)?'שאלה 9 בבחינה הזו הייתה למשרתי מילואים בלבד':'שאלה 5 בבחינה הזו הייתה לקבוצה אחת בלבד'}, ולכן היא לא נכללת בציון. <a href="#/q/${more[0][1].id}">לפתור אותה בנפרד</a></p>`:''}<div class="row"><button class="btn main" data-begin>להתחיל</button><a class="btn text" href="#/exam">לכל הבחינות</a></div></section>`;
+    view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){S.setSetting('mins',+b.dataset.m);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}else{X={id,start:Date.now(),min:+view.querySelector('#mins [aria-pressed=true]').dataset.m,mc:{},pt:{},done:false};keepX();exam(c,id);fitMath(view);scrollTo(0,0)}};return}
   const pts=([r,q])=>q.mc?(X.mc[r]===q.mc.answer?pt(r,q):0):X.pt[r],got=l.reduce((a,x)=>a+(pts(x)||0),0),left=l.filter(([r,q])=>!q.mc&&X.pt[r]==null).length;
   const mc=(r,q)=>q.mc.options.map((o,i)=>`<button class="opt ${!X.done?(X.mc[r]===i?'pick1':''):i===q.mc.answer?'ok':X.mc[r]===i?'no':''}" data-r="${r}" data-i="${i}" aria-pressed="${X.mc[r]===i}" ${X.done?'disabled':''}><span class="k">${HEB[i]}</span><span>${rich(o)}</span></button>${X.done?`<div class="why box ${i===q.mc.answer?'':'no'}">${rich(q.mc.why[i])}</div>`:''}`).join('');
   view.innerHTML=`<div class="clock" id="clock"><b>${esc(name)}</b><span id="tm" dir="ltr"></span></div>${X.done?`<section class="panel ${left?'':'tm'}"><h1>${got} מתוך ${sum}</h1><p>${left?`נשארו ${left} סעיפים בלי ניקוד. פתחו את הפתרון, השוו לדף שלכם ובחרו כמה קיבלתם.`:'הניקוד נשמר. סעיפים שלא קיבלו ניקוד מלא נכנסו לבנק הטעויות.'}</p></section>`:''}

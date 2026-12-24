@@ -1,0 +1,93 @@
+// Reads a typed answer, shows how it was understood, and compares it with the known answer. No eval.
+const C=(re,im=0)=>({re,im}),add=(a,b)=>C(a.re+b.re,a.im+b.im),neg=a=>C(-a.re,-a.im),mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re),
+ abs=a=>Math.hypot(a.re,a.im),div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)},
+ exp=a=>C(Math.exp(a.re)*Math.cos(a.im),Math.exp(a.re)*Math.sin(a.im)),ln=a=>C(Math.log(abs(a)),Math.atan2(a.im,a.re)),half=a=>C(a.re/2,a.im/2),I=C(0,1);
+function pow(a,b){
+  if(Math.abs(b.im)<1e-12&&Math.abs(b.re-Math.round(b.re))<1e-9&&Math.abs(b.re)<=64){let n=Math.abs(Math.round(b.re)),r=C(1);while(n--)r=mul(r,a);return b.re<0?div(C(1),r):r}
+  return abs(a)===0?C(0):exp(mul(b,ln(a)));
+}
+const cosh=a=>half(add(exp(a),exp(neg(a)))),sinh=a=>half(add(exp(a),neg(exp(neg(a)))));
+const cos=a=>cosh(mul(I,a)),sin=a=>neg(mul(I,sinh(mul(I,a))));
+const FN={sinh,cosh,sin,cos,tan:a=>div(sin(a),cos(a)),exp,ln,log:ln,sqrt:a=>a.im===0&&a.re>=0?C(Math.sqrt(a.re)):exp(half(ln(a))),abs:a=>C(abs(a)),sign:a=>C(Math.sign(a.re)),sgn:a=>C(Math.sign(a.re))};
+const NAMES=[...Object.keys(FN),'pi'].sort((a,b)=>b.length-a.length);
+export class Bad extends Error{}
+const SUP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
+function lex(s,vars){
+  s=s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(c=>SUP[c]).join('')).replace(/[−–—]/g,'-').replace(/[·×∙]/g,'*').replace(/[÷:]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[ωΩ]/g,'w').replace(/α/g,'a').replace(/δ/g,'d').replace(/\*\*/g,'^').replace(/[[{]/g,'(').replace(/[\]}]/g,')');
+  const out=[],push=x=>out.push({...x,sp:i>0&&/\s/.test(s[i-1])});let i=0;
+  while(i<s.length){
+    const r=s.slice(i);let m;
+    if(/^\s/.test(r)){i++;continue}
+    if(m=r.match(/^(\d+([.,]\d+)?|[.]\d+)/)){push({k:'n',v:m[0].replace(',','.')});i+=m[0].length;continue}
+    if(/^[-+*/^()|]/.test(r)){push({k:r[0]});i++;continue}
+    const w=NAMES.find(n=>r.toLowerCase().startsWith(n));
+    if(w){push(w==='pi'?{k:'c',v:'pi'}:{k:'f',v:w});i+=w.length;continue}
+    const c=r[0].toLowerCase();
+    if(vars.includes(c))push({k:'v',v:c});else if(c==='e'||c==='i')push({k:'c',v:c});
+    else throw new Bad(/[a-z]/.test(c)?`האות ${r[0]} לא מוכרת בשאלה הזו.${vars.length?` המשתנה כאן הוא ${vars.map(v=>v==='w'?'ω':v).join(', ')}.`:' התשובה היא מספר.'}`:`התו ${r[0]} לא מובן לי.`);
+    i++;
+  }
+  return out;
+}
+/** tight: 1/2π is 1/(2π), while 1/2 e^x stays a half of e^x. wide: e^-2x is e^(-2x). check() tries every reading, and the preview shows the one that is used. */
+export function parse(src,vars=[],tight=true,wide=false){
+  const t=lex(src,vars);let p=0,bars=0;const at=k=>t[p]?.k===k,starts=()=>t[p]&&('ncvf('.includes(t[p].k)||t[p].k==='|'&&!bars);
+  const need=(k,m)=>{if(!at(k))throw new Bad(m);p++};
+  const sum=()=>{let a=prod();while(at('+')||at('-')){const o=t[p++].k;a={o,a,b:prod()}}return a};
+  const sticks=()=>{const x=t[p];return x&&(x.k==='n'||x.k==='v'||x.k==='c'&&x.v!=='e'||x.k==='f'&&x.v==='sqrt'||x.k==='('&&!x.sp)};
+  const below=()=>{let a=unary();if(tight)while(sticks())a={o:'.',a,b:power()};return a};
+  const prod=()=>{let a=unary();for(;;){if(at('*')||at('/')){const o=t[p++].k;a={o,a,b:o==='/'?below():unary()}}else if(starts())a={o:'.',a,b:power()};else return a}};
+  const unary=()=>{if(at('-')){p++;return{o:'neg',a:unary()}}if(at('+')){p++;return unary()}return power()};
+  const expo=()=>{if(at('-')){p++;return{o:'neg',a:expo()}}if(at('+'))p++;let a=power();if(wide)while(starts()&&!at('('))a={o:'.',a,b:power()};return a};
+  const power=()=>{const a=atom();if(at('^')){p++;return{o:'^',a,b:expo()}}return a};
+  // sin 2x takes the whole product, sqrt 2 takes one factor.
+  const arg=f=>{if(at('(')||at('|')&&!bars)return atom();if(at('-')){p++;return{o:'neg',a:arg(f)}}let a=power();if(f!=='sqrt')while(t[p]&&'ncv'.includes(t[p].k))a={o:'.',a,b:power()};return a};
+  const atom=()=>{const x=t[p++];if(!x)throw new Bad('הביטוי נקטע באמצע.');
+    if(x.k==='n')return{o:'n',v:x.v};if(x.k==='c'||x.k==='v')return{o:x.k,v:x.v};
+    if(x.k==='('){const b=bars;bars=0;const a=sum();bars=b;need(')','חסר סוגר סוגר.');return{o:'()',a}}
+    if(x.k==='|'){bars++;const a=sum();need('|','חסר קו שני לערך המוחלט.');bars--;return{o:'f',f:'abs',a}}
+    if(x.k==='f'){let e=null;if(at('^')&&x.v!=='sqrt'){p++;e=at('(')?atom():{o:'n',v:t[p]?.k==='n'?t[p++].v:(()=>{throw new Bad('אחרי ^ צריך מספר.')})()}}const a=arg(x.v),f={o:'f',f:x.v,a:a.o==='()'?a.a:a};return e?{o:'^',a:f,b:e}:f}
+    throw new Bad(x.k===')'?'יש סוגר מיותר.':`הסימן ${x.k} במקום לא צפוי.`)};
+  if(!t.length)throw new Bad('עוד לא נכתבה תשובה.');
+  const a=sum();if(p<t.length)throw new Bad(t[p].k===')'?'יש סוגר מיותר.':'הביטוי לא מובן לי עד הסוף.');return a;
+}
+export function evaluate(n,env={}){
+  const g=x=>evaluate(x,env);
+  switch(n.o){case 'n':return C(+n.v);case 'c':return n.v==='pi'?C(Math.PI):n.v==='e'?C(Math.E):I;case 'v':return C(env[n.v]);
+    case '()':return g(n.a);case 'neg':return neg(g(n.a));case '+':return add(g(n.a),g(n.b));case '-':return add(g(n.a),neg(g(n.b)));
+    case '*':case '.':return mul(g(n.a),g(n.b));case '/':return div(g(n.a),g(n.b));
+    case '^':return n.a.o==='c'&&n.a.v==='e'?exp(g(n.b)):pow(g(n.a),g(n.b));case 'f':return FN[n.f](g(n.a))}
+}
+const GREEK={w:'\\omega'},bare=n=>n.o==='()'?n.a:n;
+export function toTex(n){
+  switch(n.o){case 'n':return n.v;case 'c':return n.v==='pi'?'\\pi':n.v;case 'v':return GREEK[n.v]||n.v;case '()':return `\\left(${toTex(n.a)}\\right)`;case 'neg':return '-'+toTex(n.a);
+    case '+':case '-':return toTex(n.a)+n.o+toTex(n.b);case '*':return toTex(n.a)+'\\cdot '+toTex(n.b);case '.':return toTex(n.a)+(n.b.o==='n'?'\\cdot ':'\\,')+toTex(n.b);
+    case '/':return `\\frac{${toTex(bare(n.a))}}{${toTex(bare(n.b))}}`;case '^':return `{${toTex(n.a)}}^{${toTex(bare(n.b))}}`;
+    case 'f':return n.f==='sqrt'?`\\sqrt{${toTex(n.a)}}`:n.f==='abs'?`\\left|${toTex(n.a)}\\right|`:n.f==='exp'?`e^{${toTex(n.a)}}`:`\\${{sign:'operatorname{sign}',sgn:'operatorname{sign}',log:'ln'}[n.f]||n.f}\\left(${toTex(n.a)}\\right)`}
+}
+const envs=f=>f.v?f.p.map(r=>Object.fromEntries(f.v.map((k,i)=>[k,r[i]]))):[{}];
+const vals=(n,f)=>envs(f).map(e=>evaluate(n,e)),fine=u=>u.every(z=>isFinite(z.re)&&isFinite(z.im));
+const same=(u,c,t=5e-4)=>u.every((z,i)=>abs(add(z,neg(c[i])))<=t*Math.max(abs(c[i]),c.every(y=>abs(y)<1e-9)?1e-3:1e-6));
+const P=Math.PI,RATIO=[[-1,'הגודל נכון, אבל הסימן הפוך. בדקו איפה התהפך מינוס.'],[2*P,'יצא גדול פי $2\\pi$. בדקו אם הגורם $\\frac1{2\\pi}$ של ההתמרה או של $c_n$ נשכח.'],[1/(2*P),'יצא קטן פי $2\\pi$. בדקו את ה־$2\\pi$ של פלנשרל או של משפט הקונבולוציה.'],[2,'יצא גדול פי $2$. בדקו זוגיות, חצי ציר, או $\\frac{a_0}2$.'],[.5,'יצא קטן פי $2$. בדקו זוגיות, חצי ציר, או $\\frac{a_0}2$.'],[P,'יצא גדול פי $\\pi$. בדקו את הגורם $\\frac1\\pi$ במקדמים או במכפלה הפנימית.'],[1/P,'יצא קטן פי $\\pi$. בדקו את הגורם שלפני האינטגרל.'],[4,'יצא גדול פי $4$. לרוב זה גורם $2$ שהועלה בריבוע.'],[.25,'יצא קטן פי $4$. לרוב זה גורם $2$ שהועלה בריבוע.'],[Math.SQRT2,'יצא גדול פי $\\sqrt2$. בדקו את הנרמול.'],[Math.SQRT1_2,'יצא קטן פי $\\sqrt2$. בדקו את הנרמול.'],[Math.sqrt(2*P),'יצא גדול פי $\\sqrt{2\\pi}$. בדקו מה קרה ל־$2\\pi$ כשהוצאתם שורש.'],[1/Math.sqrt(2*P),'יצא קטן פי $\\sqrt{2\\pi}$. בדקו מה קרה ל־$2\\pi$ כשהוצאתם שורש.']];
+/** Returns {ok,tex,hint}. Throws Bad when the text is not an expression. */
+export function check(src,f){
+  const V=f.v||[],c=vals(parse(f.e,V,false),f),reads=[];
+  for(const [tight,wide] of [[true,false],[false,false],[true,true],[false,true]]){
+    const n=parse(src,V,tight,wide),u=vals(n,f);
+    if(fine(u)&&(same(u,c)||f.pm&&same(u,c.map(neg))))return{ok:true,tex:toTex(n)};
+    reads.push({n,u});
+  }
+  const {n,u}=reads[0],say=(h,m=n)=>({ok:false,tex:toTex(m),hint:h});
+  if(!fine(u))return say('הביטוי לא מוגדר באחת הנקודות שבדקתי. בדקו חלוקה באפס.');
+  for(const [e,h] of f.h||[]){const w=vals(parse(e,V,false),f),m=reads.find(x=>fine(x.u)&&same(x.u,w));if(m)return say(h,m.n)}
+  if(!f.v&&same(u,c,1e-2))return say('קרוב מאוד, אבל לא מדויק. כתבו ביטוי מדויק או יותר ספרות.');
+  if(c.some(z=>abs(z)<1e-9))return say(null);
+  for(const [k,h] of RATIO)if(same(u,c.map(z=>mul(C(k),z))))return say(h);
+  if(f.v&&c.some(z=>Math.abs(z.im)>1e-6)&&same(u,c.map(z=>C(z.re,-z.im))))return say('הסימן של $i$ הפוך. בדקו את המעריך $e^{-i\\omega x}$ בהתמרה.');
+  if(same(u,c.map(z=>mul(z,z))))return say('נראה שזה הריבוע של התשובה. נשאר להוציא שורש.');
+  if(same(mulAll(u),c))return say('נראה שהוצאתם שורש אחד מיותר.');
+  if(f.v?.length===1){const o={...f,p:f.p.map(q=>q.map(y=>-y))};const m=vals(n,o);if(fine(m)&&same(m,c))return say('זו התשובה אחרי החלפת $'+(GREEK[f.v[0]]||f.v[0])+'$ בנגדי שלו. בדקו את סימן ההזזה או השיקוף.')}
+  if(f.v&&!c.every(z=>abs(add(z,neg(c[0])))<1e-6)){const d=add(u[0],neg(c[0]));if(u.every((z,i)=>abs(add(add(z,neg(c[i])),neg(d)))<1e-6))return say('ההבדל הוא קבוע. בדקו את האיבר הקבוע.');const q=div(u[0],c[0]);if(same(u,c.map(z=>mul(q,z))))return say('התלות במשתנה נכונה, אבל הגורם הקבוע שגוי.')}
+  return say(null);
+}
+const mulAll=u=>u.map(z=>mul(z,z));
