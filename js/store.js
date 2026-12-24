@@ -1,0 +1,50 @@
+// Progress and error log live in localStorage; the question pack lives in IndexedDB. Nothing leaves the device.
+const KEY='harmonic.v1', DAY=864e5, GAPS=[1,3,7,16];
+const fresh=()=>({errors:{},progress:{},settings:{theme:'auto'}});
+let S=fresh();
+try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+export const state=()=>S;
+export const setSetting=(k,v)=>{S.settings[k]=v;save()};
+export function logError(id,kind,note){
+  const now=Date.now(),e=S.errors[id]&&S.errors[id].status==='open'?S.errors[id]:{kinds:[],note:S.errors[id]?.note||'',createdAt:now,count:0};
+  if(!e.kinds.includes(kind)) e.kinds.push(kind);
+  S.errors[id]={...e,note:note??e.note,status:'open',step:0,count:e.count+1,due:now+DAY,updatedAt:now};save();
+}
+export function setNote(id,note){const e=S.errors[id];if(e){e.note=note;e.updatedAt=Date.now();save()}}
+export function closeError(id,status='removed'){const e=S.errors[id];if(e){e.status=status;e.updatedAt=Date.now();save()}}
+/** grade: good | partial | bad. A good answer on an open error moves it 1, 3, 7, 16 days ahead, then resolves it. */
+export function grade(id,g){
+  const now=Date.now(),p=S.progress[id]||{n:0};S.progress[id]={n:p.n+1,last:g,updatedAt:now};
+  const e=S.errors[id];
+  if(g==='good'&&e?.status==='open'&&now>=e.due-DAY/2){e.step++;e.updatedAt=now;if(e.step>=GAPS.length)e.status='resolved';else e.due=now+GAPS[e.step]*DAY}
+  save();
+}
+export const openErrors=()=>Object.entries(S.errors).filter(([,e])=>e.status==='open').sort((a,b)=>a[1].due-b[1].due);
+export const dueErrors=(now=Date.now())=>openErrors().filter(([,e])=>e.due<=now);
+export const exportData=()=>({kind:'harmonic-progress',version:1,exportedAt:new Date().toISOString(),errors:S.errors,progress:S.progress});
+/** Newest record per question wins, so importing in either direction never loses later work. */
+export function importData(d){
+  if(d?.kind!=='harmonic-progress'||d.version!==1||typeof d.errors!=='object'||typeof d.progress!=='object') throw Error('format');
+  let n=0;
+  for(const k of ['errors','progress']) for(const [id,v] of Object.entries(d[k]||{})){
+    if(!/^[A-Za-z0-9-]{1,24}$/.test(id)||typeof v!=='object'||!v||!Number.isFinite(v.updatedAt)) continue;
+    if(k==='errors'&&!(Array.isArray(v.kinds)&&Number.isFinite(v.due)&&['open','resolved','removed'].includes(v.status))) continue;
+    if(!S[k][id]||v.updatedAt>S[k][id].updatedAt){S[k][id]=k==='errors'?{...v,kinds:v.kinds.map(String),note:String(v.note||'')}:v;n++}
+  }
+  save();return n;
+}
+export function clearAll(){S={...fresh(),settings:S.settings};save()}
+const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('harmonic',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv',m),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})};
+export const savePack=p=>tx('readwrite',s=>s.put(p,'pack'));
+export const dropPack=()=>tx('readwrite',s=>s.delete('pack'));
+export function validPack(p){
+  return p?.kind==='harmonic-question-pack'&&Array.isArray(p.questions)&&p.questions.length>0&&p.questions.every(q=>
+    typeof q.id==='string'&&/^[A-Za-z0-9-]{1,24}$/.test(q.id)&&typeof q.body==='string'&&q.week>=1&&q.week<=13&&['high','medium','low'].includes(q.exam_frequency)&&q.source?.label&&q.first_step?.options&&q.trap?.options&&Array.isArray(q.topics));
+}
+export async function loadPack(){
+  try{const p=await tx('readonly',s=>s.get('pack'));if(validPack(p)) return p}catch{}
+  try{const r=await fetch('data/questions.json');if(r.ok){const p=await r.json();if(validPack(p)) return p}}catch{}
+  return null;
+}

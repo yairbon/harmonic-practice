@@ -1,0 +1,477 @@
+{
+ "version": "2026-12-24",
+ "topics": [
+  {
+   "id": "ip-axioms",
+   "name": "אקסיומות, נורמה ואי־שוויונות",
+   "week": 1,
+   "archetype": "A",
+   "exam_count": 4,
+   "exams": [
+    "E02",
+    "E03",
+    "E04",
+    "E05"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "gram-schmidt",
+   "name": "גרם־שמידט",
+   "week": 2,
+   "archetype": "A",
+   "exam_count": 1,
+   "exams": [
+    "E02"
+   ],
+   "frequency": "low"
+  },
+  {
+   "id": "proj",
+   "name": "היטל אורתוגונלי וקירוב מיטבי",
+   "week": 3,
+   "archetype": "A",
+   "exam_count": 11,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "orth-sys",
+   "name": "בסל, פרסבל ומערכת סגורה",
+   "week": 4,
+   "archetype": "A",
+   "exam_count": 7,
+   "exams": [
+    "E01",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E09",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "rl",
+   "name": "למת רימן־לבג",
+   "week": 4,
+   "archetype": "C",
+   "exam_count": 6,
+   "exams": [
+    "E01",
+    "E03",
+    "E04",
+    "E05",
+    "E11",
+    "E12"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "fs-compute",
+   "name": "חישוב טור פורייה",
+   "week": 5,
+   "archetype": "B",
+   "exam_count": 11,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "fs-parseval",
+   "name": "פרסבל לטורי פורייה",
+   "week": 5,
+   "archetype": "B",
+   "exam_count": 7,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E05",
+    "E06",
+    "E10",
+    "E11"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "fs-coef",
+   "name": "סימטריה, הזזה ושיקוף במקדמים",
+   "week": 5,
+   "archetype": "C",
+   "exam_count": 3,
+   "exams": [
+    "E02",
+    "E04",
+    "E08"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "fs-sums",
+   "name": "דיריכלה וסכומי טורים",
+   "week": 6,
+   "archetype": "B",
+   "exam_count": 12,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "dirichlet-kernel",
+   "name": "גרעין דיריכלה",
+   "week": 6,
+   "archetype": "C",
+   "exam_count": 0,
+   "exams": [],
+   "frequency": "low"
+  },
+  {
+   "id": "fs-termwise",
+   "name": "גזירה ואינטגרציה איבר־איבר",
+   "week": 7,
+   "archetype": "C",
+   "exam_count": 10,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E10",
+    "E11"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "fs-uniform",
+   "name": "התכנסות במידה שווה",
+   "week": 7,
+   "archetype": "C",
+   "exam_count": 5,
+   "exams": [
+    "E01",
+    "E02",
+    "E09",
+    "E11",
+    "E12"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "fs-smooth",
+   "name": "חלקות לפי דעיכת מקדמים",
+   "week": 7,
+   "archetype": "C",
+   "exam_count": 1,
+   "exams": [
+    "E09"
+   ],
+   "frequency": "low"
+  },
+  {
+   "id": "fs-ode",
+   "name": "משוואה דיפרנציאלית עם טור",
+   "week": 7,
+   "archetype": "C",
+   "exam_count": 1,
+   "exams": [
+    "E06"
+   ],
+   "frequency": "low"
+  },
+  {
+   "id": "circ-conv",
+   "name": "קונבולוציה מעגלית",
+   "week": 8,
+   "archetype": "C",
+   "exam_count": 0,
+   "exams": [],
+   "frequency": "low"
+  },
+  {
+   "id": "sincos",
+   "name": "טורי סינוסים וקוסינוסים",
+   "week": 9,
+   "archetype": "C",
+   "exam_count": 4,
+   "exams": [
+    "E01",
+    "E05",
+    "E10",
+    "E12"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "gen-interval",
+   "name": "טור בקטע כללי",
+   "week": 10,
+   "archetype": "B",
+   "exam_count": 0,
+   "exams": [],
+   "frequency": "low"
+  },
+  {
+   "id": "ft-compute",
+   "name": "חישוב התמרה",
+   "week": 10,
+   "archetype": "D",
+   "exam_count": 10,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "ft-ops",
+   "name": "הזזה, מתיחה ומודולציה",
+   "week": 10,
+   "archetype": "D",
+   "exam_count": 9,
+   "exams": [
+    "E01",
+    "E02",
+    "E05",
+    "E06",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "ft-deriv",
+   "name": "נגזרת וכפל ב־x",
+   "week": 10,
+   "archetype": "D",
+   "exam_count": 4,
+   "exams": [
+    "E03",
+    "E04",
+    "E06",
+    "E07"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "ft-sym",
+   "name": "סימטריות של ההתמרה",
+   "week": 10,
+   "archetype": "D",
+   "exam_count": 3,
+   "exams": [
+    "E01",
+    "E03",
+    "E06"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "ft-inversion",
+   "name": "היפוך ודואליות",
+   "week": 11,
+   "archetype": "D",
+   "exam_count": 6,
+   "exams": [
+    "E01",
+    "E05",
+    "E06",
+    "E09",
+    "E11",
+    "E12"
+   ],
+   "frequency": "medium"
+  },
+  {
+   "id": "ft-plancherel",
+   "name": "פלנשרל",
+   "week": 12,
+   "archetype": "D",
+   "exam_count": 10,
+   "exams": [
+    "E01",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E10",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "ft-conv",
+   "name": "משפט הקונבולוציה",
+   "week": 13,
+   "archetype": "E",
+   "exam_count": 11,
+   "exams": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "int-eq",
+   "name": "משוואה אינטגרלית",
+   "week": 13,
+   "archetype": "E",
+   "exam_count": 7,
+   "exams": [
+    "E02",
+    "E04",
+    "E07",
+    "E08",
+    "E09",
+    "E11",
+    "E12"
+   ],
+   "frequency": "high"
+  },
+  {
+   "id": "ft-smooth",
+   "name": "חלקות מדעיכת ההתמרה",
+   "week": 13,
+   "archetype": "E",
+   "exam_count": 0,
+   "exams": [],
+   "frequency": "low"
+  }
+ ],
+ "archetypes": [
+  {
+   "id": "A",
+   "name": "מכפלה פנימית והיטלים"
+  },
+  {
+   "id": "B",
+   "name": "טור פורייה: חישוב, התכנסות וסכומים"
+  },
+  {
+   "id": "C",
+   "name": "תיאוריה של טורים: מקדמים, מידה שווה, איבר־איבר"
+  },
+  {
+   "id": "D",
+   "name": "התמרת פורייה: חישוב, תכונות, היפוך, פלנשרל"
+  },
+  {
+   "id": "E",
+   "name": "קונבולוציה ומשוואות אינטגרליות"
+  }
+ ],
+ "exams": [
+  {
+   "id": "E01",
+   "label": "2022-23 ב מועד א"
+  },
+  {
+   "id": "E02",
+   "label": "2022-23 ב מועד ב"
+  },
+  {
+   "id": "E03",
+   "label": "2023-24 א מועד א"
+  },
+  {
+   "id": "E04",
+   "label": "2023-24 א מועד ב"
+  },
+  {
+   "id": "E05",
+   "label": "2024-25 א מועד א"
+  },
+  {
+   "id": "E06",
+   "label": "2024-25 א מועד ב"
+  },
+  {
+   "id": "E07",
+   "label": "2024-25 ב מועד א"
+  },
+  {
+   "id": "E08",
+   "label": "2024-25 ב מועד ב"
+  },
+  {
+   "id": "E09",
+   "label": "2025-26 א מועד א"
+  },
+  {
+   "id": "E10",
+   "label": "2025-26 א מועד ב"
+  },
+  {
+   "id": "E11",
+   "label": "2025-26 ב מועד א"
+  },
+  {
+   "id": "E12",
+   "label": "2025-26 ב מועד ב"
+  }
+ ],
+ "weeks_note": "הסילבוס אינו ממוספר בשבועות. השיוך נגזר מסדר הגיליונות, ושבועות 10 עד 13 הם הערכה."
+}
