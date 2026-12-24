@@ -6,42 +6,70 @@ import {fig} from './fig.js';
 const HEB='אבגדהו';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-/* ---------- guides ---------- */
-export const guideHTML=(c,id)=>{const t=c.TD[id],g=c.G.guides[id];if(!g)return '';const ex=g.ex&&c.byId[g.ex],n=c.qs.filter(q=>q.topics.includes(id)).length;
-  return `<div class="meta"><span>שבוע ${t.week}</span>${c.badge(t)}</div><p class="lead box">${rich(g.idea)}</p>
+/* ---------- the course path and the guides ---------- */
+/** Week label. Weeks with no homework sheet are marked as estimated. */
+export const wk=x=>`שבוע ${x.week}${x.est?' (משוער)':''}`;
+const PRI={high:'חשיבות גבוהה',medium:'חשיבות בינונית',low:'חשיבות נמוכה'},pri=t=>`<span class="pri ${t.frequency}">${PRI[t.frequency]}</span>`;
+const often=t=>t.exam_count?`הופיע ב־${t.exam_count} מתוך 12 בחינות`:'לא הופיע ב־12 הבחינות שנסרקו';
+const done=t=>!!S.state().path[t.id]?.done;
+/** The first topic that was not marked as studied, in the order of the course. */
+export const nextTopic=c=>c.topics.topics.find(t=>!done(t));
+/** Week of the running semester, or 0 outside it. */
+export const thisWeek=(c,now=Date.now())=>{const n=Math.floor((now-new Date(c.topics.start+'T00:00'))/6048e5)+1;return n>=1&&n<=13?n:0};
+export const guideHTML=(c,id)=>{const t=c.TD[id],g=c.G.guides[id];if(!g)return '';const ex=g.ex&&c.byId[g.ex],n=c.qs.filter(q=>q.topics.includes(id)).length,th=c.G.theorems.filter(x=>x.topics.includes(id));
+  return `<div class="meta"><span>${wk(t)}</span>${pri(t)}<span>${often(t)}</span></div><div class="imp box"><b>למה זה חשוב</b><p>${rich(g.imp)}</p></div><p class="lead box">${rich(g.idea)}</p>
   <h3>איך מזהים בשאלה</h3><ul class="box">${g.see.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>
   <h3>המתכון</h3><ol class="recipe box">${g.do.map(x=>`<li>${rich(x)}</li>`).join('')}</ol>
   <h3>איפה מאבדים נקודות</h3><ul class="pits box"><li>${esc(t.trap)}</li>${g.pit.map(x=>`<li>${rich(x)}</li>`).join('')}</ul>
-  ${c.G.theorems.filter(x=>x.topics.includes(id)).map(x=>`<h3>המשפט לציטוט</h3>${thmHTML(x)}`).join('')}
-  <div class="row">${ex?`<a class="btn main" href="#/q/${g.ex}">דוגמה מלאה: ${rich(ex.title)}</a>`:''}${n?`<button class="btn" data-topic="${id}">תרגול הנושא (${n})</button>`:''}</div>`};
+  ${th.length?`<h3>${th.length>1?'המשפטים':'המשפט'} לציטוט</h3>${th.map(thmHTML).join('')}`:''}
+  <p class="mute">ברשימות הקורס: סעיף ${esc(g.sec)}.</p>
+  <div class="row">${ex?`<a class="btn" href="#/q/${g.ex}">דוגמה מלאה: ${rich(ex.title)}</a>`:''}${n?`<button class="btn" data-topic="${id}">תרגול הנושא (${n})</button>`:''}</div>`};
 export function guide(c,id){
-  const t=c.TD[id];if(!t)return learn(c);
-  c.view.innerHTML=`<div class="row sp"><h1>${esc(t.name)}</h1><a class="btn text" href="#/sheet">לכל המדריכים</a></div><section class="panel ${c.side(t.archetype)}">${guideHTML(c,id)}</section>`;
-  c.view.onclick=e=>{const b=e.target.closest('[data-topic]');b&&c.topic(b.dataset.topic)};
+  const t=c.TD[id];if(!t)return learn(c,'path');const T=c.topics.topics,i=T.indexOf(t),nx=T[i+1],pv=T[i-1],d=done(t);
+  c.view.className='';
+  c.view.innerHTML=`<div class="row sp"><span class="mute">נושא ${i+1} מתוך ${T.length}</span><a class="btn text" href="#/path">למסלול הקורס</a></div><h1>${esc(t.name)}</h1><section class="panel ${c.side(t.archetype)}">${guideHTML(c,id)}</section>
+  <div class="row sp move">${pv?`<a class="btn text" href="#/guide/${pv.id}">הקודם: ${esc(pv.name)}</a>`:'<span></span>'}${d?'<button class="btn text" data-undo>ביטול הסימון</button>':nx?`<a class="btn text" href="#/guide/${nx.id}">לדלג</a>`:''}</div>
+  <div class="go">${d&&nx?`<a class="btn main" href="#/guide/${nx.id}">הבא: ${esc(nx.name)}</a>`:d?'<a class="btn main" href="#/path">למסלול הקורס</a>':`<button class="btn main" data-done>${nx?`למדתי. הבא: ${esc(nx.name)}`:'למדתי, סוף המסלול'}</button>`}</div>`;
+  c.view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.topic)c.topic(b.dataset.topic);else if('done' in b.dataset){S.setPath(id,true);location.hash=nx?'#/guide/'+nx.id:'#/path'}else if('undo' in b.dataset){S.setPath(id,false);guide(c,id);fitMath(c.view)}};
+  for(const x of c.view.querySelectorAll('details'))x.ontoggle=()=>fitMath(x);
+}
+function pathHTML(c){
+  const T=c.topics.topics,n=T.filter(done).length,nx=nextTopic(c),now=thisWeek(c),P=S.state().progress;
+  const row=t=>{const q=c.qs.filter(x=>x.topics.includes(t.id)),k=q.filter(x=>P[x.id]).length;return `<li class="${done(t)?'on':t===nx?'cur':''}"><a href="#/guide/${t.id}"><h3>${esc(t.name)}</h3><div class="meta">${pri(t)}<span>${often(t)}</span></div><p class="box">${rich(c.G.guides[t.id].imp)}</p>${q.length&&k?`<span class="mute">תרגלת ${k} מתוך ${q.length} שאלות</span>`:''}</a></li>`};
+  return `<p>כל הקורס לפי הסדר, משבוע 1 עד 13. בכל נושא כתוב כמה הוא חשוב ולמה. קוראים את המדריך, מתרגלים, ומסמנים.</p>
+  <section class="focal"><h2>${!nx?'עברת על כל הקורס':n?'הנושא הבא':'מתחילים כאן'}</h2>${nx?`<h3>${esc(nx.name)}</h3><p class="mute">${wk(nx)}. ${often(nx)}.</p>`:'<p>עכשיו כדאי לפתור בחינה מלאה, ולחזור על מה שלא יצא.</p>'}<div class="track thin" role="img" aria-label="${n} מתוך ${T.length} נושאים"><i style="width:${n/T.length*100}%"></i></div><p class="mute">${n} מתוך ${T.length} נושאים</p>${nx?`<a class="btn main" href="#/guide/${nx.id}">${n?'להמשיך':'להתחיל'}</a>`:'<a class="btn main" href="#/exam">לבחינה מלאה</a>'}</section>
+  ${c.G.weeks.map(w=>{const l=T.filter(t=>t.week===w.w),th=c.G.theorems.filter(x=>x.week===w.w),all=l.length&&l.every(done),hi=l.filter(t=>t.frequency==='high').length;
+    return `<details class="week" ${nx?.week===w.w?'open':''}><summary><span class="no ${all?'on':''}">${all?'✓':w.w}</span><span><b>${esc(w.name)}</b><small>שבוע ${w.w}${w.est?', משוער':''}${w.w===now?', השבוע בקורס':''}${hi?`. ${hi===1?'נושא אחד':`${hi===2?'שני':hi} נושאים`} בחשיבות גבוהה`:''}</small></span></summary>
+     <div><p class="mute">ברשימות: ${esc(w.sec)}.${w.src?` ${w.src}.`:' עוד אין גיליון לשבוע הזה.'}</p>${w.read?`<p class="box">${rich(w.read)}</p>`:''}${l.length?`<ol class="topics">${l.map(row).join('')}</ol>`:''}${th.length?`<p class="mute">משפטים: ${th.map(x=>rich(x.name)).join(' · ')}</p>`:''}</div></details>`}).join('')}
+  <p class="mute">${esc(c.topics.weeks_note)}</p>`;
 }
 export const sheetHTML=()=>`<div class="sheet">${SHEET.map(([h,rows,w])=>`<section class="panel"><h2>${h}</h2><table>${rows.map(([a,b])=>`<tr><td style="width:26%">${rich(a)}</td><td style="max-width:0" class="box">${rich(b)}</td></tr>`).join('')}</table>${w?`<div class="note box">${rich(w)}</div>`:''}</section>`).join('')}</div>`;
-const thmHTML=x=>`<details class="thm"><summary>${rich(x.name)}</summary><h4>מה חייבים לבדוק</h4><ul class="box">${x.cond.map(a=>`<li>${rich(a)}</li>`).join('')}</ul><h4>מה מקבלים</h4><p class="box">${rich(x.then)}</p><h4>איך כותבים בבחינה</h4><p class="box cite">${rich(x.cite)}</p><h4>מה לא צריך</h4><ul class="box">${x.no.map(a=>`<li><b>${rich(a.t)}.</b> ${rich(a.w)}</li>`).join('')}</ul><p class="mute">ברשימות הקורס: ${/^\d/.test(x.num)?'משפט ':''}${x.num}, עמ׳ ${x.page}. הניסוח כאן מקוצר.</p></details>`;
-let tab='clues';
-export function learn(c){
-  c.view.className='wide';
-  const body={clues:()=>`<p>הרמז בנוסח השאלה, ולידו הכלי שפותח אותה. לחיצה פותחת את המדריך.</p><div class="clues">${c.G.clues.map(([a,b,t])=>`<a href="#/guide/${t}"><span class="box">${rich(a)}</span><b class="box">${rich(b)}</b></a>`).join('')}</div>`,
-    guides:()=>`<p>לכל נושא: הרעיון, איך מזהים, מתכון, ודוגמה פתורה מהבחינות או מחומרי הקורס.</p>${c.topics.archetypes.map(a=>`<section class="panel ${c.side(a.id)}"><h2>${esc(a.name)}</h2><div class="glist">${c.topics.topics.filter(t=>t.archetype===a.id).map(t=>`<a href="#/guide/${t.id}"><b>${esc(t.name)}</b>${c.spec(t)}</a>`).join('')}</div></section>`).join('')}`,
-    thms:()=>`<p>לכל משפט: מה בודקים, מה מקבלים, ומשפט מוכן לכתיבה בבחינה. <a href="#/drill">לתרגול המשפטים</a></p>${c.topics.archetypes.map(a=>{const l=c.G.theorems.filter(x=>c.TD[x.topics[0]].archetype===a.id);return l.length?`<section class="panel ${c.side(a.id)}"><h2>${esc(a.name)}</h2>${l.map(thmHTML).join('')}</section>`:''}).join('')}`,
+const thmHTML=x=>{const g=x.cases.find(a=>a.ok),b=x.cases.find(a=>!a.ok);return `<details class="thm"><summary><span>${rich(x.name)}</span><small>${wk(x)}</small></summary><p class="box">${rich(x.say)}</p><h4>מה חייבים לבדוק</h4><ul class="box">${x.cond.map(a=>`<li>${rich(a)}</li>`).join('')}</ul><h4>מה מקבלים</h4><p class="box">${rich(x.then)}</p>
+  ${x.split?`<h4>לפי המקרה: ${rich(x.split.h)}</h4><dl class="split2">${x.split.r.map(a=>`<div><dt class="box">${rich(a.w)}</dt><dd class="box">${rich(a.r)}</dd></div>`).join('')}</dl>`:''}
+  <h4>דוגמה תקינה</h4><p class="box exm ok">${rich(g.t)} <span class="mute">${rich(g.w)}</span></p><h4>כאן זה לא עובד</h4><p class="box exm no">${rich(b.t)} <span class="mute">${rich(b.w)}</span></p>
+  <h4>איך כותבים בבחינה</h4><p class="box cite">${rich(x.cite)}</p><h4>מה לא צריך</h4><ul class="box">${x.no.map(a=>`<li><b>${rich(a.t)}.</b> ${rich(a.w)}</li>`).join('')}</ul><p class="mute">ברשימות הקורס: ${/^\d/.test(x.num)?'משפט ':''}${x.num}, עמ׳ ${x.page}. הניסוח כאן מקוצר.</p></details>`};
+let tab='path';
+/** #/path always opens the path; #/sheet returns to the tab that was open. */
+export function learn(c,to){
+  if(to)tab=to;c.view.className='wide';
+  const body={path:()=>pathHTML(c),
+    clues:()=>`<p>הרמז בנוסח השאלה, ולידו הכלי שפותח אותה. לחיצה פותחת את המדריך.</p><div class="clues">${c.G.clues.map(([a,b,t])=>`<a href="#/guide/${t}"><span class="box">${rich(a)}</span><span class="box"><b>${rich(b)}</b><small>${wk(c.TD[t])}</small></span></a>`).join('')}</div>`,
+    thms:()=>`<p>כל המשפטים לפי סדר הקורס: מה הם אומרים, מה בודקים ומה מקבלים בכל מקרה. <a href="#/drill">לתרגול המשפטים</a></p><details class="fold gloss"><summary><span>מילים וסימונים שחוזרים במשפטים</span></summary><dl class="split2">${c.G.gloss.map(x=>`<div><dt class="box">${rich(x.a)}</dt><dd class="box">${rich(x.b)}</dd></div>`).join('')}</dl></details>${c.G.weeks.map(w=>{const l=c.G.theorems.filter(x=>x.week===w.w);return l.length?`<section class="panel"><h2>שבוע ${w.w}${w.est?' (משוער)':''}: ${esc(w.name)}</h2>${l.map(thmHTML).join('')}</section>`:''}).join('')}`,
     sheet:()=>`<p class="mute">לפי דף הנוסחאות של הקורס. בספרים אחרים הקבועים יושבים במקום אחר.</p>${sheetHTML()}`}[tab]();
-  c.view.innerHTML=`<h1>לימוד</h1><div class="seg wideseg">${[['clues','איזה כלי'],['guides','מדריכים'],['thms','משפטים'],['sheet','נוסחאות']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>${body}`;
+  c.view.innerHTML=`<h1>לימוד</h1><div class="seg wideseg">${[['path','מסלול'],['thms','משפטים'],['clues','איזה כלי'],['sheet','נוסחאות']].map(([k,n])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${n}</button>`).join('')}</div>${body}`;
   c.view.onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;learn(c);fitMath(c.view)}};
   for(const t of c.view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);
 }
+
+/** The three ways to practise share one switch. */
+export const modes=k=>`<nav class="seg wideseg modes" aria-label="סוג התרגול">${[['practice','שאלות'],['drill','בזק'],['exam','בחינה מלאה']].map(([h,n])=>`<a href="#/${h}" ${h===k?'aria-current="page"':''}>${n}</a>`).join('')}</nav>`;
 
 /* ---------- quick drill ---------- */
 let D=null;
 export function drill(c){
   c.view.className='';
   if(!D){
-    c.view.innerHTML=`<h1>תרגול בזק</h1><section class="panel tm"><h2>איזה כלי פותח?</h2><p>עשר שאלות מהנושאים השכיחים. רק בוחרים את הצעד הראשון, בלי לפתור. בערך חמש דקות.</p><button class="btn main" data-d="tool" ${c.qs.length?'':'disabled'}>התחלה</button></section>
-    <section class="panel tm"><h2>איפה המלכודת?</h2><p>אותו רעיון, על הטעות הנפוצה בכל שאלה.</p><button class="btn main" data-d="trap" ${c.qs.length?'':'disabled'}>התחלה</button></section>
-    <section class="panel fr"><h2>משפטים ותנאים</h2><p>אילו תנאים חייבים לבדוק, והאם השימוש במשפט תקין. עשר שאלות קצרות מתוך 21 המשפטים של הקורס.</p><button class="btn main" data-d="thm">התחלה</button></section>
-    <section class="panel fr"><h2>כרטיסיות נוסחאות</h2><p>רואים צד אחד, אומרים בקול את השני, ומגלים. מה שלא ידעתם חוזר ראשון.</p><button class="btn main" data-d="cards">התחלה</button></section>`;
+    c.view.innerHTML=`<h1>תרגול</h1>${modes('drill')}<div class="kinds">${[['tool','איזה כלי פותח?','עשר שאלות מהנושאים השכיחים. רק בוחרים את הצעד הראשון, בלי לפתור. בערך חמש דקות.'],['trap','איפה המלכודת?','אותו רעיון, על הטעות הנפוצה בכל שאלה.'],['thm','משפטים ותנאים','אילו תנאים חייבים לבדוק, והאם השימוש במשפט תקין. עשר שאלות קצרות מתוך 21 המשפטים של הקורס.'],['cards','כרטיסיות נוסחאות','רואים צד אחד, אומרים בקול את השני, ומגלים. מה שלא ידעתם חוזר ראשון.']].map(([k,h,p])=>`<button data-d="${k}" ${c.qs.length||k==='thm'||k==='cards'?'':'disabled'}><b>${h}</b><span>${p}</span></button>`).join('')}</div>${c.qs.length?'':'<p class="mute">שני התרגולים הראשונים ייפתחו אחרי טעינת השאלות.</p>'}`;
   }else if(D.k==='cards'){
     const x=D.l[D.i];if(!x)return end(c);
     c.view.innerHTML=`${bar()}<section class="panel fr flash"><p class="mute">${x.h}</p><div class="big box">${rich(x.a)}</div>${D.open?`<div class="back box">${rich(x.b)}</div><div class="row"><button class="btn main" data-kn="1">ידעתי</button><button class="btn" data-kn="0">עוד לא</button></div>`:'<button class="btn main" data-open>לגלות</button>'}</section>`;
@@ -76,10 +104,10 @@ function thmPick(c,B){
 }
 function thmItem(c,x){
   const t=x.t,f=D.fin,side=c.side(c.TD[t.topics[0]].archetype),nx=`<div class="row"><button class="btn main" data-next>הבאה</button></div>`;
-  if(x.j<0)return `<section class="panel ${side}"><h2>${rich(t.name)}</h2><p class="mute">המסקנה</p><div class="box">${rich(t.then)}</div></section><section class="stage live"><h2>מה חייבים לבדוק כדי לקבל אותה?</h2><p class="mute">מסמנים את כל התנאים הדרושים, ורק אותם.</p>${x.o.map((a,i)=>{const p=!!D.p?.has(i);return `<button class="opt ck ${f?a.ok?'ok':p?'no':'':p?'pick1':''}" data-c="${i}" aria-pressed="${p}" ${f?'disabled':''}><span class="k">${p?'✓':''}</span><span>${rich(a.t)}</span></button>${f&&a.ok&&!p?'<div class="why no"><b>חסר.</b> זה תנאי שחייבים לבדוק.</div>':f&&!a.ok?`<div class="why ${p?'no':'na'} box"><b>לא נדרש.</b> ${rich(a.w)}</div>`:''}`}).join('')}
+  if(x.j<0)return `<section class="panel ${side}"><h2>${rich(t.name)}</h2><p class="mute">${wk(t)}. המסקנה:</p><div class="box">${rich(t.then)}</div></section><section class="stage live"><h2>מה חייבים לבדוק כדי לקבל אותה?</h2><p class="mute">מסמנים את כל התנאים הדרושים, ורק אותם.</p>${x.o.map((a,i)=>{const p=!!D.p?.has(i);return `<button class="opt ck ${f?a.ok?'ok':p?'no':'':p?'pick1':''}" data-c="${i}" aria-pressed="${p}" ${f?'disabled':''}><span class="k">${p?'✓':''}</span><span>${rich(a.t)}</span></button>${f&&a.ok&&!p?'<div class="why no"><b>חסר.</b> זה תנאי שחייבים לבדוק.</div>':f&&!a.ok?`<div class="why ${p?'no':'na'} box"><b>לא נדרש.</b> ${rich(a.w)}</div>`:''}`}).join('')}
     ${f?`<div class="say box ${D.good?'ok':'bad'}"><b>${D.good?'בדיוק.':'לא מדויק.'}</b> כך כותבים בבחינה: ${rich(t.cite)}</div>${nx}`:`<button class="btn main" data-done ${D.p?.size?'':'disabled'}>בדיקה</button>`}</section>`;
   const k=t.cases[x.j];
-  return `<section class="panel ${side}"><p class="mute">${rich(t.name)}</p><div class="box case">${rich(k.t)}</div></section><section class="stage live"><h2>השימוש במשפט תקין?</h2><div class="grade two">${[[1,'תקין'],[0,'לא תקין']].map(([v,l])=>`<button class="btn ${f?(k.ok===!!v?'right':D.u===!!v?'wrong':''):''}" data-u="${v}" ${f?'disabled':''}>${l}</button>`).join('')}</div>${f?`<div class="say box ${D.good?'ok':'bad'}"><b>${D.good?'נכון.':k.ok?'השימוש דווקא תקין.':'השימוש לא תקין.'}</b> ${rich(k.w)}</div>${thmHTML(t)}${nx}`:''}</section>`;
+  return `<section class="panel ${side}"><p class="mute">${rich(t.name)}, ${wk(t)}</p><div class="box case">${rich(k.t)}</div></section><section class="stage live"><h2>השימוש במשפט תקין?</h2><div class="grade two">${[[1,'תקין'],[0,'לא תקין']].map(([v,l])=>`<button class="btn ${f?(k.ok===!!v?'right':D.u===!!v?'wrong':''):''}" data-u="${v}" ${f?'disabled':''}>${l}</button>`).join('')}</div>${f?`<div class="say box ${D.good?'ok':'bad'}"><b>${D.good?'נכון.':k.ok?'השימוש דווקא תקין.':'השימוש לא תקין.'}</b> ${rich(k.w)}</div>${thmHTML(t)}${nx}`:''}</section>`;
 }
 const bar=()=>`<div class="row sp"><span class="mute">${D.i+1} מתוך ${D.l.length}</span><button class="btn text" data-stop>סיום</button></div><div class="track thin"><i style="width:${D.i/D.l.length*100}%"></i></div>`;
 function end(c){const {ok,l}=D;D=null;c.view.innerHTML=`<h1>${ok} מתוך ${l.length}</h1><section class="panel"><p>${ok===l.length?'הכול נכון.':'מה שלא יצא נשמר, ויחזור ראשון בפעם הבאה.'}</p><div class="row"><a class="btn main" href="#/drill" data-again>עוד סבב</a><a class="btn" href="#/">לדף הבית</a></div></section>`;c.view.onclick=e=>{if(e.target.closest('[data-again]')){e.preventDefault();drill(c);scrollTo(0,0)}}}
@@ -100,7 +128,7 @@ const EXTRA=/^(E0[3-8]-5|E1[12]-9)/;
 export const examQs=(qs,e,extra=false)=>qs.flatMap(q=>q.source.exam===e?[[q.id,q]]:(q.also_in||[]).filter(r=>r.startsWith(e+'-')).map(r=>[r,asIn(q,r)])).filter(([r])=>EXTRA.test(r)===extra).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}));
 export function exam(c,id){
   const {view}=c;
-  if(!c.qs.length){view.innerHTML=`<h1>סימולציית בחינה</h1>${c.noPack()}`;view.onclick=e=>{const a=e.target.closest('[data-a]');a&&c.act(a.dataset.a)};return}
+  if(!c.qs.length){view.innerHTML=`<h1>תרגול</h1>${modes('exam')}${c.noPack()}`;view.onclick=e=>{const a=e.target.closest('[data-a]');a&&c.act(a.dataset.a)};return}
   if(!id||!c.topics.exams.some(e=>e.id===id))return examList(c);
   const l=examQs(c.qs,id),name=c.topics.exams.find(e=>e.id===id).label,num=r=>r.split('-')[1].replace(/([a-d])$/,(_,x)=>' '+{a:'א',b:'ב',c:'ג',d:'ד'}[x]),sum=l.reduce((a,[r,q])=>a+pt(r,q),0),more=examQs(c.qs,id,true);
   if(X?.id!==id){
@@ -129,14 +157,24 @@ export function exam(c,id){
 }
 function examList(c){
   const E=S.state().exams;
-  c.view.innerHTML=`<h1>סימולציית בחינה</h1><p>12 בחינות אמיתיות מהקורס, עם הניקוד שלהן ועם שעון. כדאי לשמור את שתי האחרונות לשבוע שלפני הבחינה.</p><div class="exams">${[...c.topics.exams].reverse().map(e=>{const l=examQs(c.qs,e.id),r=E[e.id];return `<a class="panel ${X?.id===e.id?'fr':'tm'}" href="#/exam/${e.id}"><h2>${esc(e.label)}</h2><p class="mute">${l.length} סעיפים</p>${X?.id===e.id?'<b>פתוחה, להמשיך</b>':r?`<b>${r.score} מתוך ${r.of}</b>${r.n>1?`<span class="mute"> הטוב ביותר: ${r.best}</span>`:''}`:'<span class="mute">עוד לא נפתרה</span>'}</a>`}).join('')}</div>`;c.view.className='wide';c.view.onclick=null;
+  c.view.innerHTML=`<h1>תרגול</h1>${modes('exam')}<p>12 בחינות אמיתיות מהקורס, עם הניקוד שלהן ועם שעון. כדאי לשמור את שתי האחרונות לשבוע שלפני הבחינה.</p><div class="exams">${[...c.topics.exams].reverse().map(e=>{const l=examQs(c.qs,e.id),r=E[e.id];return `<a class="panel ${X?.id===e.id?'fr':'tm'}" href="#/exam/${e.id}"><h2>${esc(e.label)}</h2><span class="mute">${l.length} סעיפים</span>${X?.id===e.id?'<b>פתוחה, להמשיך</b>':r?`<b>${r.score} מתוך ${r.of}</b>${r.n>1?`<span class="mute"> הטוב ביותר: ${r.best}</span>`:''}`:'<span class="mute">עוד לא נפתרה</span>'}</a>`}).join('')}</div>`;c.view.className='wide';c.view.onclick=null;
 }
 /** Steps with their elaboration, the figure and the final answer. */
 export const steps=(q,n=99,det=true)=>q.solution.slice(0,n).map((s,i)=>`<li class="box"><div>${para(s)}</div>${det&&q.detail?.[i]?`<div class="det"><b>איך ולמה</b>${para(q.detail[i])}</div>`:''}</li>`).join('');
 /** How many steps can be revealed one by one: titled steps of the full solution, or the short path of an American question. */
 export const total=q=>q.full&&!q.mc?q.full.reduce((a,x)=>a+x.s.length,0):q.solution.length;
 // The complete solution, part by part: the idea of the part, then short numbered steps, each with a title. n limits how many steps are shown.
-const step=(s,i)=>{const m=s.match(/^\*\*((?:\$[^$]*\$|[^*$])+)\*\*\s*([\s\S]*)$/),t=m?m[1].replace(/[.:]$/,''):'',b=(m?m[2]:s).replace(/^[,.:]\s*/,'');return `<li class="st box"><h4><span class="no">${i+1}</span><span>${rich(t)}</span></h4>${para(b)}</li>`};
+const cut=s=>{const m=s.match(/^\*\*((?:\$[^$]*\$|[^*$])+)\*\*\s*([\s\S]*)$/);return [m?m[1].replace(/[.:]$/,''):'',(m?m[2]:s).replace(/^[,.:]\s*/,'')]};
+const step=(s,i)=>{const [t,b]=cut(s);return `<li class="st box"><h4><span class="no">${i+1}</span><span>${rich(t)}</span></h4>${para(b)}</li>`};
+/** The part that holds step n (counted from 0 over the whole solution). */
+export const partOf=(q,n)=>{let s=0;const i=q.full.findIndex(x=>(s+=x.s.length)>n);return i<0?q.full.length-1:i};
+/** The solution inside a question: one part at a time, and in it only the newest step open. A.all opens every step. */
+export function guided(q,A){
+  const F=q.full,all=A.all||!!q.mc,n=all?1e3:A.steps,now=all?0:partOf(q,n-1),pick=A.part??now;let at=0;
+  const L=F.map((x,i)=>{const a=at;at+=x.s.length;return {x,i,a,k:Math.max(0,Math.min(x.s.length,n-a))}}),sel=L[pick]?.k?pick:now;
+  return `<div class="guided">${F.length>1?`<div class="seg wideseg ptabs">${L.map(({x,i,k})=>`<button data-part="${i}" aria-pressed="${i===sel}" ${k?'':'disabled'}>${F.length>3?x.h||i+1:`סעיף ${x.h||i+1}`}</button>`).join('')}</div>`:''}
+  ${L.map(({x,i,a,k})=>`<section class="part" ${i===sel?'':'hidden'}><p class="mute">${[all||k===x.s.length?`${x.s.length} צעדים`:`צעד ${k} מתוך ${x.s.length}${F.length>1?' בסעיף':''}`,x.p?`${x.p} נקודות`:''].filter(Boolean).join(', ')}</p>${k&&x.plan?`<details class="plan box" ${all||k===1?'open':''}><summary>הרעיון</summary>${para(x.plan)}</details>`:''}<ol class="sts">${x.s.slice(0,k).map((s,j)=>{const [t,b]=cut(s),o=all||a+j===n-1||i!==now&&j===k-1;return `<li class="st box"><details ${o?'open':''}><summary><h4><span class="no">${j+1}</span><span>${rich(t)}</span></h4></summary><div>${para(b)}</div></details></li>`}).join('')}</ol></section>`).join('')}</div>`;
+}
 export const full=(q,n=1e3)=>q.full.map(x=>{const k=Math.min(n,x.s.length);n-=k;return k>0?`<section class="part">${x.h||x.p?`<h3>${x.h?`סעיף ${x.h} `:''}${x.p?`<span class="mute">${x.p} נקודות</span>`:''}</h3>`:''}${x.plan?`<div class="plan box"><b>הרעיון</b>${para(x.plan)}</div>`:''}<ol class="sts">${x.s.slice(0,k).map(step).join('')}</ol></section>`:''}).join('');
 export const why=q=>q.solution.length?`<details class="others"><summary>תקציר לחזרה, עם הערה לכל שלב</summary><ol class="path">${steps(q)}</ol></details>`:'';
 export const solution=q=>`${q.full?full(q):`<ol class="path">${steps(q)}</ol>`}${fig(q.fig)}<div class="say box"><b>תשובה סופית</b>${para(q.answer.replace(/\$;\s+/g,"$$\n"))}</div>${q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${q.full?why(q):''}`;

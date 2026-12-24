@@ -1,6 +1,6 @@
 // Progress and error log live in localStorage; the question pack lives in IndexedDB. Nothing leaves the device.
 const KEY='harmonic.v1', DAY=864e5, GAPS=[1,3,7,16];
-const fresh=()=>({errors:{},progress:{},steps:{},exams:{},cards:{},settings:{theme:'auto'}});
+const fresh=()=>({errors:{},progress:{},steps:{},exams:{},cards:{},path:{},settings:{theme:'auto'}});
 let S=fresh();
 try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 // Another open tab may have saved in the meantime; take its version instead of overwriting it.
@@ -27,6 +27,8 @@ export function recordStep(id,k,good){S.steps[id]={...S.steps[id],[k]:good?1:0,u
 /** best is given when the score of the same attempt is corrected. */
 export function saveExam(id,score,of,best){const b=S.exams[id];S.exams[id]={score,of,best:Math.max(score,best??b?.best??0),n:(b?.n||0)+(best==null||!b?1:0),updatedAt:Date.now()};save()}
 export function card(id,known){const b=S.cards[id]?.box||0;S.cards[id]={box:known?Math.min(4,b+1):0,updatedAt:Date.now()};save()}
+/** Topics of the course path that were marked as studied. */
+export function setPath(id,done){S.path[id]={done:done?1:0,updatedAt:Date.now()};save()}
 /** Share of right first attempts per topic, weighted by how often the topic is examined. */
 export function weakness(qs,topics){
   return topics.map(t=>{let n=0,g=0;for(const q of qs)if(q.topics[0]===t.id||q.topics.includes(t.id)&&q.topics.length<3){const s=S.steps[q.id];if(s)for(const k of ['first','trap','solve'])if(k in s){n++;g+=s[k]}}
@@ -35,12 +37,12 @@ export function weakness(qs,topics){
 export function stageRates(){const o={};for(const k of ['first','trap','solve']){const v=Object.values(S.steps).filter(s=>k in s);o[k]={n:v.length,rate:v.length?v.reduce((a,s)=>a+s[k],0)/v.length:null}}return o}
 export const openErrors=()=>Object.entries(S.errors).filter(([,e])=>e.status==='open').sort((a,b)=>a[1].due-b[1].due);
 export const dueErrors=(now=Date.now())=>openErrors().filter(([,e])=>e.due<=now);
-export const exportData=()=>({kind:'harmonic-progress',version:1,exportedAt:new Date().toISOString(),errors:S.errors,progress:S.progress,steps:S.steps,exams:S.exams,cards:S.cards});
+export const exportData=()=>({kind:'harmonic-progress',version:1,exportedAt:new Date().toISOString(),errors:S.errors,progress:S.progress,steps:S.steps,exams:S.exams,cards:S.cards,path:S.path});
 /** Newest record per question wins, so importing in either direction never loses later work. */
 export function importData(d){
   if(d?.kind!=='harmonic-progress'||d.version!==1||typeof d.errors!=='object'||typeof d.progress!=='object') throw Error('format');
   let n=0;
-  for(const k of ['errors','progress','steps','exams','cards']) for(const [id,v] of Object.entries(d[k]||{})){
+  for(const k of ['errors','progress','steps','exams','cards','path']) for(const [id,v] of Object.entries(d[k]||{})){
     if(!(k==='cards'?/^[A-Za-z0-9:_-]{1,60}$/:/^[A-Za-z0-9-]{1,24}$/).test(id)||id==='__proto__'||id==='constructor'||typeof v!=='object'||!v||!Number.isFinite(v.updatedAt)) continue;
     if(k==='errors'&&!(Array.isArray(v.kinds)&&Number.isFinite(v.due)&&['open','resolved','removed'].includes(v.status))) continue;
     if(k!=='errors'&&Object.entries(v).some(([a,x])=>a==='last'?!['good','partial','bad'].includes(x):!Number.isFinite(x))) continue;
