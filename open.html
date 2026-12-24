@@ -7,6 +7,8 @@
 (async()=>{
   const k=location.hash.slice(1);history.replaceState(null,'','open.html');
   try{
+    // HEAD passes by the service worker, so the old offline copy is removed only when the network really answers.
+    if(!(await fetch('js/app.js',{method:'HEAD',cache:'no-store'})).ok)throw 0;
     for(const r of await navigator.serviceWorker?.getRegistrations()??[]) if(r.scope===new URL('./',location).href) await r.unregister();
     for(const c of await caches.keys()) if(c.startsWith('harmonic-')) await caches.delete(c);
     await Promise.all(['./','index.html','css/app.css','data/topics.json','sw.js',...['app','store','learn','calc','fig','filter','math','labs','plot','signals','sheet'].map(f=>`js/${f}.js`)].map(f=>fetch(f,{cache:'reload'})));

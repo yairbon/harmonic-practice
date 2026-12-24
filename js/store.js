@@ -1,17 +1,24 @@
 // Progress and error log live in localStorage; the question pack lives in IndexedDB. Nothing leaves the device.
 const KEY='harmonic.v1', DAY=864e5, GAPS=[1,3,7,16];
 const fresh=()=>({errors:{},progress:{},steps:{},exams:{},cards:{},path:{},settings:{theme:'auto'}});
-let S=fresh();
-try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const inDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()};
+const nums=v=>Object.entries(v).every(([a,x])=>a==='last'||Number.isFinite(x)),tidy=v=>({...v,step:Number.isInteger(v.step)&&v.step>=0?v.step:0,count:Number.isFinite(v.count)?v.count:1});
+/** Whatever was stored, the result has every section, and a damaged record is dropped alone. */
+const read=t=>{const o=fresh();let d;try{d=JSON.parse(t||'{}')}catch{}
+  if(obj(d))for(const k in o){if(obj(d[k]))for(const [id,v] of Object.entries(d[k]))if(k==='settings'||obj(v)&&(k==='errors'?Array.isArray(v.kinds)&&Number.isFinite(v.due):nums(v)))o[k][id]=k==='errors'?tidy(v):v}
+  return o};
+let S=fresh();try{S=read(localStorage.getItem(KEY))}catch{}
 // Another open tab may have saved in the meantime; take its version instead of overwriting it.
-globalThis.addEventListener?.('storage',e=>{if(e.key===KEY&&e.newValue)try{S={...fresh(),...JSON.parse(e.newValue)}}catch{}});
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+globalThis.addEventListener?.('storage',e=>{if(e.key===KEY||e.key===null)S=read(e.newValue)});
+let warn=()=>{};export const onSaveError=f=>{warn=f};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{warn()}};
 export const state=()=>S;
 export const setSetting=(k,v)=>{S.settings[k]=v;save()};
 export function logError(id,kind,note){
   const now=Date.now(),e=S.errors[id]&&S.errors[id].status==='open'?S.errors[id]:{kinds:[],note:S.errors[id]?.note||'',createdAt:now,count:0};
   if(!e.kinds.includes(kind)) e.kinds.push(kind);
-  S.errors[id]={...e,note:note??e.note,status:'open',step:0,count:e.count+1,due:now+DAY,updatedAt:now};save();
+  S.errors[id]={...e,note:note??e.note,status:'open',step:0,count:e.count+1,due:inDays(now,1),updatedAt:now};save();
 }
 export function setNote(id,note){const e=S.errors[id];if(e){e.note=note;e.updatedAt=Date.now();save()}}
 export function closeError(id,status='removed'){const e=S.errors[id];if(e){e.status=status;e.updatedAt=Date.now();save()}}
@@ -19,7 +26,7 @@ export function closeError(id,status='removed'){const e=S.errors[id];if(e){e.sta
 export function grade(id,g){
   const now=Date.now(),p=S.progress[id]||{n:0};S.progress[id]={n:p.n+1,last:g,updatedAt:now};
   const e=S.errors[id];
-  if(g==='good'&&e?.status==='open'&&now>=e.due-DAY/2){e.step++;e.updatedAt=now;if(e.step>=GAPS.length)e.status='resolved';else e.due=now+GAPS[e.step]*DAY}
+  if(g==='good'&&e?.status==='open'&&daysTo(e.due,now)<=0){e.step++;e.updatedAt=now;if(e.step>=GAPS.length)e.status='resolved';else e.due=inDays(now,GAPS[e.step])}
   save();
 }
 /** First attempt of each stage, for the weakness map. A later attempt on another day replaces it. */
@@ -36,7 +43,9 @@ export function weakness(qs,topics){
 }
 export function stageRates(){const o={};for(const k of ['first','trap','solve']){const v=Object.values(S.steps).filter(s=>k in s);o[k]={n:v.length,rate:v.length?v.reduce((a,s)=>a+s[k],0)/v.length:null}}return o}
 export const openErrors=()=>Object.entries(S.errors).filter(([,e])=>e.status==='open').sort((a,b)=>a[1].due-b[1].due);
-export const dueErrors=(now=Date.now())=>openErrors().filter(([,e])=>e.due<=now);
+/** Whole calendar days until t, on the clock of the device. */
+export const daysTo=(t,now=Date.now())=>Math.round((new Date(t).setHours(0,0,0,0)-new Date(now).setHours(0,0,0,0))/DAY);
+export const dueErrors=(now=Date.now())=>openErrors().filter(([,e])=>daysTo(e.due,now)<=0);
 export const exportData=()=>({kind:'harmonic-progress',version:1,exportedAt:new Date().toISOString(),errors:S.errors,progress:S.progress,steps:S.steps,exams:S.exams,cards:S.cards,path:S.path});
 /** Newest record per question wins, so importing in either direction never loses later work. */
 export function importData(d){
@@ -46,7 +55,8 @@ export function importData(d){
     if(!(k==='cards'?/^[A-Za-z0-9:_-]{1,60}$/:/^[A-Za-z0-9-]{1,24}$/).test(id)||id==='__proto__'||id==='constructor'||typeof v!=='object'||!v||!Number.isFinite(v.updatedAt)) continue;
     if(k==='errors'&&!(Array.isArray(v.kinds)&&Number.isFinite(v.due)&&['open','resolved','removed'].includes(v.status))) continue;
     if(k!=='errors'&&Object.entries(v).some(([a,x])=>a==='last'?!['good','partial','bad'].includes(x):!Number.isFinite(x))) continue;
-    if(!S[k][id]||v.updatedAt>S[k][id].updatedAt){S[k][id]=k==='errors'?{...v,kinds:v.kinds.map(String),note:String(v.note||'')}:v;n++}
+    const old=S[k][id];if(!old||v.updatedAt>old.updatedAt){S[k][id]=k==='errors'?{...tidy(v),kinds:v.kinds.map(String),note:String(v.note||'')}:v;n++}
+    if(k==='exams'&&old)S.exams[id]={...S.exams[id],best:Math.max(old.best??0,v.best??0),n:Math.max(old.n||0,v.n||0)};
   }
   save();return n;
 }
@@ -75,5 +85,5 @@ export async function unlockPack(key){
   const p=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   if(!validPack(p)) throw Error('format');
   navigator.storage?.persist?.().catch(()=>{});
-  await savePack(p);await tx('readwrite',s=>s.put(key,'key'));return p;
+  try{await savePack(p);await tx('readwrite',s=>s.put(key,'key'))}catch{p.unsaved=true}return p;
 }

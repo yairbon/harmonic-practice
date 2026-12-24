@@ -8,15 +8,16 @@ import {check,parse,toTex} from './calc.js';
 
 const $=s=>document.querySelector(s),view=$('#view');
 let topics,G,ver,qs=[],byId={},TD={},F=load('hf',emptyFilter()),session=load('hs',{ids:[],title:''}),live=null,tries={};
-try{tries=JSON.parse(sessionStorage.getItem('ht')||'{}')}catch{}
-function load(k,d){try{return {...d,...JSON.parse(sessionStorage.getItem(k)||'{}')}}catch{return d}}
+try{const t=JSON.parse(sessionStorage.getItem('ht'));for(const [id,A] of Object.entries(t||{}))if(whole(A))tries[id]=A}catch{}
+function load(k,d){try{const o={...d},x=JSON.parse(sessionStorage.getItem(k)||'{}');for(const n in d)if(typeof x[n]===typeof d[n]&&Array.isArray(x[n])===Array.isArray(d[n]))o[n]=x[n];return o}catch{return d}}
+function whole(A){return !!A&&['first','trap','mc'].every(k=>Array.isArray(A.tried?.[k]))&&Array.isArray(A.ans)&&A.ans.every(x=>x==null||typeof x==='string')&&Array.isArray(A.res)&&!!A.shown}
 const keep=()=>{try{sessionStorage.setItem('hf',JSON.stringify(F));sessionStorage.setItem('hs',JSON.stringify(session))}catch{}};
 // Attempts live for the whole visit, so Back, a reload or a look at another screen never loses a half-solved question.
 const keepTries=()=>{try{sessionStorage.setItem('ht',JSON.stringify(tries))}catch{}};
 const finished=(q,A)=>q.mc?A.mc!==null:!!A.graded;
 // The question that was left in the middle is also kept after the app closes, so the home screen can offer to go on.
 const LK='harmonic.last',forget=()=>{try{localStorage.removeItem(LK)}catch{}};
-const lastOpen=()=>{try{const x=JSON.parse(localStorage.getItem(LK));return x?.A?.tried&&byId[x.id]&&Array.isArray(x.s?.ids)?x:null}catch{return null}};
+const lastOpen=()=>{try{const x=JSON.parse(localStorage.getItem(LK));return whole(x?.A)&&byId[x.id]&&Array.isArray(x.s?.ids)?x:null}catch{return null}};
 function keepLast(q,A){if(finished(q,A)){if(lastOpen()?.id===q.id)forget()}else if(A.hint||A.first!==null||A.tried.first.length)try{localStorage.setItem(LK,JSON.stringify({id:q.id,A,s:session}))}catch{}}
 /** Opening a question from a list starts it afresh if it was already finished. */
 const renew=id=>{if(tries[id]&&byId[id]&&finished(byId[id],tries[id]))delete tries[id]};
@@ -33,20 +34,22 @@ const start=(ids,title)=>{if(!ids.length)return;session={ids,title};keep();ids.f
 
 /* ---------- home ---------- */
 const dayPick=a=>a[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%a.length];
+/** The question of the day stays the same until midnight, also after it was solved. */
+function dayQ(l){const d=new Date().toDateString();let o;try{o=JSON.parse(localStorage.getItem('harmonic.day'))}catch{}if(o?.d===d&&byId[o.id])return byId[o.id];const q=dayPick(l);try{localStorage.setItem('harmonic.day',JSON.stringify({d,id:q.id}))}catch{}return q}
 const side=a=>a==='D'||a==='E'?'fr':'tm';
 const GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
 function home(sel){
   view.className='home';
   const due=S.dueErrors().filter(([id])=>byId[id]).map(([id])=>id),P=S.state().progress,hy=applyFilter(qs,{...emptyFilter(),high:true}),left=hy.filter(q=>!P[q.id]);
   const T=topics.topics,c=TD[sel]||T.reduce((a,b)=>b.exam_count>a.exam_count?b:a),n=qs.filter(q=>q.topics.includes(c.id)).length,has=qs.length>0,go=has&&lastOpen(),lq=go&&byId[go.id];
-  const q=has&&dayPick(left.length?left:hy),done=qs.filter(q=>P[q.id]).length,nx=L.nextTopic(ctx);
+  const q=has&&dayQ(left.length?left:hy),done=qs.filter(q=>P[q.id]).length,nx=L.nextTopic(ctx);
   view.innerHTML=`<div class="row sp"><h1>היום</h1><a class="gear" href="#/settings" aria-label="גיבוי, מאגר והגדרות">${GEAR}</a></div>${pace(left.length)}${stale()}
   ${!has?noPack():go?`<section class="focal"><h2>להמשיך מאיפה שעצרת</h2><h3>${rich(lq.title)}</h3><p class="mute">${esc(lq.source.label)}. עצרת בשלב ${go.A.first===null||go.A.hold==='first'?'הכלי הפותח':go.A.trap===null||go.A.hold==='trap'?'המלכודת':'הפתרון'}.</p><button class="btn main" data-go="last">להמשיך</button></section>`
    :`<section class="focal"><h2>השאלה של היום</h2><h3>${rich(q.title)}</h3><p class="mute">${esc(q.source.label)}</p><div class="peek box">${rich(q.body)}</div><button class="btn main" data-go="one" data-id="${q.id}">לפתור עכשיו</button></section>`}
   <div class="lines">${has&&due.length?`<button data-go="due"><b>${plural(due.length,'טעות אחת מחכה לחזרה','טעויות מחכות לחזרה')}</b><span>חזרה</span></button>`:''}${go&&q.id!==lq.id?`<button data-go="one" data-id="${q.id}"><b>השאלה של היום</b><span>${rich(q.title)}</span></button>`:''}<button data-go="path"><b>מסלול הקורס</b><span>${nx?`שבוע ${nx.week}: ${esc(nx.name)}`:'הושלם'}</span></button>${has?`<button data-go="high"><b>כל השאלות השכיחות</b><span>${left.length?`נשארו ${left.length}`:'סיבוב נוסף'}</span></button>`:''}</div>
   <section><h2>מה חוזר בבחינה</h2><div class="big" id="spec">${T.map(t=>`<button data-t="${t.id}" aria-pressed="${t===c}" aria-label="${esc(t.name)}, ${t.exam_count} מתוך 12"><i style="height:${t.exam_count/12*100}%"></i></button>`).join('')}</div>
    <div class="bigax"><span dir="rtl">שבוע 1</span><span dir="rtl">כל קו הוא נושא, והגובה הוא השכיחות</span><span dir="rtl">שבוע 13</span></div>
-   <div class="picked"><div><h3>${esc(c.name)}</h3><p class="mute">${c.exam_count} מתוך 12 בחינות, ${L.wk(c)}</p></div>${has?`<button class="btn" data-go="topic" data-t="${c.id}" ${n?'':'disabled'}>${n?plural(n,'שאלה אחת','שאלות'):'אין שאלות'}</button>`:''}<p><b>המלכודת:</b> ${esc(c.trap)}</p></div></section>
+   <div class="picked"><div><h3>${esc(c.name)}</h3><p class="mute">${c.exam_count} מתוך 12 בחינות, ${L.wk(c)}</p></div>${has?`<button class="btn" data-go="topic" data-t="${c.id}" ${n?'':'disabled'}>${n?plural(n,'שאלה אחת','שאלות'):'אין שאלות'}</button>`:''}<p><b>המלכודת:</b> ${rich(c.trap)}</p></div></section>
   ${has?`<section><div class="bar"><h2>ההתקדמות שלך</h2><span class="mute">${done} מתוך ${qs.length}</span></div>
    ${topics.archetypes.map(a=>{const l=qs.filter(q=>q.exam_archetype===a.id),g=l.filter(q=>P[q.id]?.last==='good').length,m=l.filter(q=>P[q.id]&&P[q.id].last!=='good').length;return `<button class="prog" data-go="arch" data-id="${a.id}"><span>${esc(a.name.split(':')[0])}</span><span class="track"><i style="width:${g/l.length*100}%"></i><i class="half" style="width:${m/l.length*100}%"></i></span><span class="n">${g+m}/${l.length}</span></button>`}).join('')}
    ${done?'<p class="mute">מלא: נפתרה נכון. בהיר: כדאי לחזור אליה.</p>':''}</section>`:''}`;
@@ -61,10 +64,10 @@ function home(sel){
     else if(b.dataset.t){home(b.dataset.t);fitMath(view);view.querySelector(`#spec [data-t="${b.dataset.t}"]`).focus({preventScroll:true})}
     else if(b.dataset.a)act(b.dataset.a)};
 }
-const pace=n=>{const d=S.state().settings.exam;if(!d)return qs.length?'<p class="pace"><a href="#/settings">קבעו את תאריך הבחינה</a> כדי לראות כמה שאלות ביום מספיקות.</p>':'';const k=Math.ceil((new Date(d+'T00:00')-Date.now())/864e5);return k<0?'':`<p class="pace"><b>${k===0?'הבחינה היום. בהצלחה.':`${plural(k,'נשאר יום אחד','ימים')} לבחינה.`}</b> ${n&&k?`${n===1?'נשארה שאלה אחת':`נשארו ${n} שאלות`} בשכיחות גבוהה, כלומר ${Math.ceil(n/k)} ביום.`:''}</p>`};
+const pace=n=>{const d=S.state().settings.exam;if(!d)return qs.length?'<p class="pace"><a href="#/settings">קבעו את תאריך הבחינה</a> כדי לראות כמה שאלות ביום מספיקות.</p>':'';const k=Math.ceil((new Date(d+'T00:00')-Date.now())/864e5);return !(k>=0)?'':`<p class="pace"><b>${k===0?'הבחינה היום. בהצלחה.':`${plural(k,'נשאר יום אחד','ימים')} לבחינה.`}</b> ${n&&k?`${n===1?'נשארה שאלה אחת':`נשארו ${n} שאלות`} בשכיחות גבוהה, כלומר ${Math.ceil(n/k)} ביום.`:''}</p>`};
 /** Devices that loaded the pack before the detailed explanations need the personal link once more. */
 const stale=()=>qs.length&&ver!==topics.version?'<section class="panel fr"><h2>יש גרסה חדשה של השאלות</h2><p>היא כוללת הסבר לכל תשובה שגויה ופתרון מפורט. פתחו שוב את הקישור האישי, או הדביקו אותו כאן. ההתקדמות נשמרת.</p><div class="row"><input type="text" id="lk" dir="ltr" autocomplete="off" aria-label="הקישור האישי" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">עדכון</button></div></section>':'';
-const noPack=()=>`<section class="panel tm"><h2>השאלות עוד לא נטענו למכשיר הזה</h2><p>167 שאלות מהבחינות, מהמאגר האמריקאי, מהחוברת ומגיליונות הבית. טוענים פעם אחת, והן נשארות זמינות גם בלי רשת.</p><label for="lk"><b>הדבקת הקישור האישי</b></label><div class="row" style="margin:6px 0 12px"><input type="text" id="lk" dir="ltr" autocomplete="off" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">טעינה</button></div><button class="btn" data-a="pack">טעינה מקובץ questions.json</button></section>`;
+const noPack=()=>`<section class="panel tm"><h2>השאלות עוד לא נטענו למכשיר הזה</h2><p>174 שאלות מהבחינות, מהמאגר האמריקאי, מהחוברת ומגיליונות הבית. טוענים פעם אחת, והן נשארות זמינות גם בלי רשת.</p><label for="lk"><b>הדבקת הקישור האישי</b></label><div class="row" style="margin:6px 0 12px"><input type="text" id="lk" dir="ltr" autocomplete="off" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">טעינה</button></div><button class="btn" data-a="pack">טעינה מקובץ questions.json</button></section>`;
 
 /* ---------- practice ---------- */
 let shown=30,pane='';
@@ -127,6 +130,7 @@ function question(id){
     :cur?A.tried[cur].length?`<button class="btn" data-give="${cur}">להראות את התשובה</button>`:''
     :!done?`<button class="btn ${q.check&&!steps?'':'main'}" data-step="1">${steps?'הצעד הבא':'לצעד הראשון'}</button>`
     :at<0?`<a class="btn ${ready?'main':''}" href="#/practice">לכל השאלות</a>`:last?`<a class="btn ${ready?'main':''}" href="#/">סיום הסבב</a>`:`<a class="btn ${ready?'main':''}" href="#/q/${session.ids[at+1]}">השאלה הבאה</a>`;
+  const clean=!['first','trap','mc'].some(k=>A.tried[k].length||A.shown[k])&&!A.missed&&(q.mc||A.graded==='good');
   // Hints open one at a time, only on request, and only before the solution.
   const hints=!q.hints||done||steps?'':L.hintBox(q.hints,A.hint||0),atEnd=s2&&!q.mc;
   view.className='solve';
@@ -142,9 +146,9 @@ function question(id){
     ${done&&q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${done&&q.related?`<p class="mute box">${rich(q.related)}</p>`:''}
     ${done?`<p class="mute">${q.verified==='numeric'?'התוצאות החישוביות בשאלה נבדקו גם נומרית.':'התשובה נבדקה בגזירה ידנית.'}</p>`:''}
     ${done&&!q.mc&&!A.graded?`<h3>איך הלך?</h3><div class="grade"><button class="btn" data-g="good">פתרתי נכון</button><button class="btn" data-g="partial">חלקית</button><button class="btn" data-g="bad">טעיתי</button></div>`:''}</section>`:''}
-  ${ready?`<section>${e?.status==='open'?`<label for="note"><b>נשמר בבנק הטעויות.</b> כתבו במשפט אחד מה השתבש. זה מה שיופיע בחזרה.</label><textarea id="note" rows="2" placeholder="למשל: שכחתי 2π במשפט הקונבולוציה">${esc(e.note)}</textarea>`:''}${sim(q).length?`<h3 style="margin-top:18px">עוד שאלות עם אותו רעיון</h3>${sim(q).map(x=>`<a class="q" href="#/q/${x.id}"><h3>${rich(x.title)}</h3><div class="mute">${esc(x.source.label)}</div></a>`).join('')}`:''}</section>`:''}
+  ${ready?`<section>${A.won?'<p class="say ok"><b>יפה, הפעם זה יצא.</b> השאלה יצאה מבנק הטעויות.</p>':e?.status==='open'&&clean?`<p class="say ok"><b>יפה, הפעם זה יצא.</b> השאלה תחזור לבדיקה נוספת ${(d=>d<=0?'היום':d===1?'מחר':`בעוד ${d} ימים`)(S.daysTo(e.due))}.</p>`:e?.status==='open'?`<label for="note"><b>נשמר בבנק הטעויות.</b> כתבו במשפט אחד מה השתבש. זה מה שיופיע בחזרה.</label><textarea id="note" rows="2" placeholder="למשל: שכחתי 2π במשפט הקונבולוציה">${esc(e.note)}</textarea>`:''}${sim(q).length?`<h3 style="margin-top:18px">עוד שאלות עם אותו רעיון</h3>${sim(q).map(x=>`<a class="q" href="#/q/${x.id}"><h3>${rich(x.title)}</h3><div class="mute">${esc(x.source.label)}</div></a>`).join('')}`:''}</section>`:''}
   <div class="row sp move">${at>0?`<a class="btn text" href="#/q/${session.ids[at-1]}">לשאלה הקודמת</a>`:'<span></span>'}${finished(q,A)?'<button class="btn text" data-redo>לתרגל מחדש</button>':at>=0&&!last&&!done?`<a class="btn text" href="#/q/${session.ids[at+1]}">לדלג על השאלה</a>`:''}</div>
-  <div class="go">${steps?'<button class="btn text" data-help="body">השאלה</button>':''}<button class="btn text" data-help="sheet">נוסחאות</button>${steps&&!done?'':`<button class="btn text" data-help="${q.topic}">מדריך</button>`}${primary}</div>`;
+  <div class="go">${steps?'<button class="btn text" data-help="body">השאלה</button>':''}<button class="btn text" data-help="sheet">נוסחאות</button><button class="btn text" data-help="why">אינטואיציה</button>${primary}</div>`;
   {const t=view.querySelector('.bt.clip');if(t&&t.scrollHeight-t.clientHeight<48){t.classList.remove('clip');view.querySelector('[data-body]').remove()}}
   keepLast(q,A);
   fitMath(view);keepTries();
@@ -157,7 +161,7 @@ function question(id){
     if('hint' in b.dataset){A.hint=(A.hint||0)+1;const y=scrollY;question(id);scrollTo(0,y);const t=view.querySelector('.hint:last-of-type');t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'});return}
     if('check' in b.dataset)return checkAnswers(q,A);
     if(b.dataset.ins)return;
-    if('redo' in b.dataset){delete tries[id];forget();question(id);return scrollTo(0,0)}
+    if('redo' in b.dataset){delete tries[id];if(lastOpen()?.id===id)forget();question(id);return scrollTo(0,0)}
     if('cont' in b.dataset){const j=A.hold==='first'?1:2;A.hold=null;question(id);const s=view.querySelectorAll('.stage')[j];if(s){s.tabIndex=-1;s.focus({preventScroll:true});toStage(s)}return}
     const K=k||give,fresh=K&&!A.tried[K].length;
     A.fresh=null;
@@ -166,9 +170,9 @@ function question(id){
       if(k&&!ok){A.tried[K].push(+i);S.logError(id,K==='mc'?'solve':K);if(A.tried[K].length>=o.options.length-1)A[K]=o.answer}else A[K]=o.answer;
       // An answer that was shown, not found, stays alone on the screen until the reader moves on.
       if(A[K]!==null&&!ok){A.shown[K]=1;if(K!=='mc')A.hold=K}
-      if(K==='mc'&&A.mc!==null)S.grade(id,A.tried.mc.length?'bad':A.tried.first.length||A.tried.trap.length?'partial':'good')}
+      if(K==='mc'&&A.mc!==null)mark(A,id,A.tried.mc.length?'bad':A.tried.first.length||A.tried.trap.length?'partial':'good')}
     else if(step){const was=A.steps;A.steps=Math.min(L.total(q),was+ +step);A.at=+step>1?was:A.steps-1;A.part=null;if(+step>1){A.all=1;A.part=L.partOf(q,was)}}
-    else if(g){A.graded=g;if(g!=='good')S.logError(id,'solve');if(!A.missed)S.recordStep(id,'solve',g==='good');S.grade(id,g)}
+    else if(g){A.graded=g;if(g!=='good')S.logError(id,'solve');if(!A.missed)S.recordStep(id,'solve',g==='good');mark(A,id,g)}
     else return;
     const y=scrollY;question(id);scrollTo(0,y);due();keepTries();
     // A right answer brings its explanation and the next stage to the top; the first step of a part opens at the head of the part.
@@ -177,15 +181,19 @@ function question(id){
 }
 /** Moves on to a stage with the question still on the screen, unless the stage would then start too low. */
 function toStage(e){const b=view.querySelector('.body');(e.getBoundingClientRect().top-b.getBoundingClientRect().top<innerHeight*.5?b:e).scrollIntoView({block:'start'})}
+/** Records the result, and remembers when it was the last review that the question needed. */
+function mark(A,id,g){const o=S.state().errors[id]?.status==='open';S.grade(id,g);A.won=o&&S.state().errors[id].status==='resolved'}
 /* ---------- typed final answers ---------- */
 const PAD=[['π','π'],['√','√(|)'],['x²','^2'],['xⁿ','^(|)'],['e','e^(|)'],['a/b','/'],['( )','(|)'],['|x|','|\u0001|']];
 const vname=v=>v==='w'?'ω':v;
-const proves=q=>/הוכיחו|הראו|נמקו/.test(q.body);
+// Questions with a part that has no answer field: the reader grades them, even when every field is right.
+const PARTLY=new Set(['E02-1b','E03-3','E04-3','E04-4','E07-2','E08-2','E09-1','E09-5','E12-7','BK-204']);
+const proves=q=>PARTLY.has(q.id)||/הוכיחו|הראו|נמקו/.test(q.body);
 function answerBox(q,A){
   const ok=q.check.every((_,i)=>A.res[i]?.ok),lock=A.steps>0;
   return `<div class="ans"><h3>בדיקת התשובה שלי</h3>${lock?'':'<p class="mute">הקלידו את מה שיצא על הדף. אפשר למלא רק חלק מהסעיפים.</p>'}
-  ${q.check.map((f,i)=>{const r=A.res[i];return `<div class="af ${r?r.ok?'ok':'bad':''}"><label for="a${i}" class="box">${rich(f.l)}</label><input id="a${i}" data-ans="${i}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(A.ans[i]||'')}" ${r?.ok||lock?'readonly':''}><div class="prev" id="p${i}">${preview(A.ans[i],f,r)}</div>${r?r.ok?'<div class="fb"><b>נכון.</b></div>':`<div class="fb box"><b>לא מתאים.</b> ${rich(r.bad?esc(r.bad):r.hint||'לא זיהיתי טעות מוכרת. חזרו לשלב הראשון על הדף, או פתחו את הפתרון שלב אחרי שלב.')}</div>`:''}</div>`}).join('')}
-  ${ok?`<div class="say ok"><b>כל התוצאות נכונות.</b> ${proves(q)?'יש בשאלה גם הוכחה או נימוק, ולכן השוו את הדרך לפתרון וסמנו איך הלך.':'הפתרון המלא מופיע למטה, להשוואה עם הדרך שלכם.'}</div>`:lock?'':`<div class="pad" dir="ltr">${PAD.map(([l,v])=>`<button data-ins="${esc(v)}" aria-label="הוספת ${esc(l)}">${esc(l)}</button>`).join('')}${[...new Set(q.check.flatMap(f=>f.v||[]))].map(v=>`<button data-ins="${vname(v)}">${vname(v)}</button>`).join('')}</div><button class="btn main" data-check>בדיקה</button>`}</div>`;
+  ${q.check.map((f,i)=>{const r=A.res[i];return `<div class="af ${r?r.ok?'ok':'bad':''}"><label for="a${i}" class="box">${rich(f.l)}</label><input id="a${i}" data-ans="${i}" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(A.ans[i]||'')}" ${r?.ok||lock?'readonly':''}><div class="prev" id="p${i}">${preview(A.ans[i],f,r)}</div>${r?r.ok?'<div class="fb"><b>נכון.</b></div>':r.bad?'<div class="fb"><b>אי אפשר לקרוא את התשובה.</b> תקנו לפי ההערה שמעל ובדקו שוב.</div>':`<div class="fb box"><b>לא מתאים.</b> ${rich(r.hint||'לא זיהיתי טעות מוכרת. חזרו לשלב הראשון על הדף, או פתחו את הפתרון שלב אחרי שלב.')}</div>`:''}</div>`}).join('')}
+  ${ok?`<div class="say ok"><b>כל התוצאות נכונות.</b> ${proves(q)?'יש בשאלה גם חלק שלא נבדק כאן, ולכן השוו את הדרך לפתרון וסמנו איך הלך.':'הפתרון המלא מופיע למטה, להשוואה עם הדרך שלכם.'}</div>`:lock?'':`<div class="pad" dir="ltr">${PAD.map(([l,v])=>`<button data-ins="${esc(v)}" aria-label="הוספת ${esc(l)}">${esc(l)}</button>`).join('')}${[...new Set(q.check.flatMap(f=>f.v||[]))].map(v=>`<button data-ins="${vname(v)}">${vname(v)}</button>`).join('')}</div><button class="btn main" data-check>בדיקה</button>`}</div>`;
 }
 function preview(s,f,r){if(!s?.trim())return '';try{const n=parse(s,f.v||[]);return `<span class="md" dir="ltr" tabindex="0">${tex(r?.tex||toTex(n),true)}</span>`}catch(e){return `<span class="mute">${esc(e.message)}</span>`}}
 let field=null;
@@ -197,17 +205,20 @@ function bindAnswers(q,A){
     e.focus();e.setRangeText(t,a,z,'end');if(at>=0){const p=a+at+(z-a);e.setSelectionRange(p,p)}e.dispatchEvent(new Event('input'))}}
 }
 function checkAnswers(q,A){
-  let n=0;q.check.forEach((f,i)=>{const s=A.ans[i];if(A.res[i]?.ok||!s?.trim())return;n++;try{A.res[i]=check(s,f)}catch(e){A.res[i]={ok:false,bad:e.message};return}if(!A.res[i].ok)A.miss++});
+  let n=0;q.check.forEach((f,i)=>{const s=A.ans[i];if(A.res[i]?.ok||!s?.trim())return;n++;try{A.res[i]=check(s,f)}catch(e){A.res[i]={ok:false,bad:e.message};return}if(!A.res[i].ok&&!A.res[i].near)A.miss++});
   if(!n)return toast('קודם מקלידים תשובה');
   if(A.miss&&!A.missed){A.missed=1;S.logError(q.id,'solve');S.recordStep(q.id,'solve',false)}
-  if(q.check.every((_,i)=>A.res[i]?.ok)){A.steps=L.total(q);A.all=1;A.part=0;if(!proves(q)){A.graded=A.miss?'partial':'good';if(!A.miss)S.recordStep(q.id,'solve',true);S.grade(q.id,A.graded)}}
+  if(q.check.every((_,i)=>A.res[i]?.ok)){A.steps=L.total(q);A.all=1;A.part=0;if(!proves(q)){A.graded=A.miss?'partial':'good';if(!A.miss)S.recordStep(q.id,'solve',true);mark(A,q.id,A.graded)}}
   const y=scrollY;question(q.id);scrollTo(0,y);due();view.querySelector('.af.bad,.ans .say')?.scrollIntoView({block:'center'});
 }
 /** Same main topic first, then most shared topics; unseen questions before seen ones. */
 function sim(q){const P=S.state().progress;return qs.filter(x=>x.id!==q.id&&x.topic===q.topic).map(x=>[x,x.topics.filter(t=>q.topics.includes(t)).length-(P[x.id]?2:0)+(x.source.type==='exam'?.5:0)]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0])}
 function help(k,q){
-  const d=$('#help');d.innerHTML=`<div class="row sp"><h2>${k==='sheet'?'דף נוסחאות':k==='body'?'השאלה':esc(TD[k].name)}</h2><button class="btn" data-x>סגירה</button></div>${k==='sheet'?L.sheetHTML():k==='body'?`<div class="card box">${rich(q.body)}</div>`:L.guideHTML(ctx,k)}`;
-  d.onclick=e=>{const b=e.target.closest('[data-topic]');if(e.target===d||e.target.closest('[data-x],a'))d.close();if(b){d.close();ctx.topic(b.dataset.topic)}};d.showModal();d.scrollTop=0;fitMath(d);
+  if(k==='sheet')showHelp('דף נוסחאות',L.sheetHTML());else if(k==='body')showHelp('השאלה',`<div class="card box">${rich(q.body)}</div>`);else showHelp('אינטואיציה',L.intuition(ctx,q));
+}
+function showHelp(title,html){
+  const d=$('#help');d.innerHTML=`<div class="row sp"><h2>${title}</h2><button class="btn" data-x>סגירה</button></div>${html}`;for(const x of d.querySelectorAll('details'))x.ontoggle=()=>fitMath(x);
+  d.onclick=e=>{const b=e.target.closest('[data-topic]');if(e.target===d||e.target.closest('[data-x],a'))d.close();if(b){d.close();ctx.topic(b.dataset.topic)}};d.showModal();d.scrollTop=0;fitMath(d);document.fonts?.ready.then(()=>fitMath(d));
 }
 
 /* ---------- labs ---------- */
@@ -229,13 +240,13 @@ function weakPanel(n){
   const w=S.weakness(qs,topics.topics).slice(0,n),r=S.stageRates(),tot=r.first.n+r.trap.n+r.solve.n;
   if(tot<4||!qs.length)return `<section class="panel"><h2>מפת החולשות</h2><p class="mute">אחרי כמה שאלות תופיע כאן תמונה של מה כדאי לחזק: באיזה נושא, ובאיזה שלב של הפתרון.</p></section>`;
   const st=[['first','זיהוי הכלי'],['trap','המלכודת'],['solve','הפתרון']].filter(([k])=>r[k].n),low=[...st].sort((a,b)=>r[a[0]].rate-r[b[0]].rate)[0],tip={first:'כדאי תרגול בזק על הכלי הפותח, ואת הטבלה „איזה כלי” בלימוד.',trap:'כדאי לעבור על המלכודות במדריכים לפני כל סבב.',solve:'השלב החלש הוא הפתרון עצמו. כדאי לפתור על דף עד הסוף ולהשוות לפירוט שלב אחר שלב.'}[low[0]];
-  return `<section class="panel"><h2>מפת החולשות</h2><div class="rates">${st.map(([k,l])=>`<div><b>${pct(r[k].rate)}</b><span>${l}</span></div>`).join('')}</div><p class="mute">אחוז ההצלחה בניסיון הראשון. ${r[low[0]].rate<.85?tip:''}</p>${w.map(x=>`<div class="weak ${side(x.t.archetype)}"><div><b>${esc(x.t.name)}</b> ${spec(x.t)}</div><span class="n">${pct(x.rate)}</span><span class="track"><i style="width:${x.rate*100}%"></i></span><div class="row"><button class="btn" data-topic="${x.t.id}">תרגול</button><a class="btn text" href="#/guide/${x.t.id}">מדריך</a></div></div>`).join('')}</section>`;
+  return `<section class="panel"><h2>מפת החולשות</h2><div class="rates">${st.map(([k,l])=>`<div><b>${pct(r[k].rate)}</b><span>${l}</span></div>`).join('')}</div><p class="mute">אחוז ההצלחה בבחירה הראשונה, לפי התרגול האחרון של כל שאלה. ${r[low[0]].rate<.85?tip:''}</p>${w.map(x=>`<div class="weak ${side(x.t.archetype)}"><div><b>${esc(x.t.name)}</b> ${spec(x.t)}</div><span class="n">${pct(x.rate)}</span><span class="track"><i style="width:${x.rate*100}%"></i></span><div class="row"><button class="btn" data-topic="${x.t.id}">תרגול</button><a class="btn text" href="#/guide/${x.t.id}">מדריך</a></div></div>`).join('')}</section>`;
 }
 function errors(){
-  const o=S.openErrors(),now=Date.now(),day=t=>{const d=Math.ceil((t-now)/864e5);return d<=0?'לחזרה היום':d===1?'לחזרה מחר':`לחזרה בעוד ${d} ימים`};
+  const o=S.openErrors(),now=Date.now(),day=t=>{const d=S.daysTo(t,now);return d<=0?'לחזרה היום':d===1?'לחזרה מחר':`לחזרה בעוד ${d} ימים`};
   const cnt={};for(const [,e] of o)for(const k of e.kinds)cnt[k]=(cnt[k]||0)+1;
   view.innerHTML=`<h1>טעויות וחולשות</h1>${weakPanel(6)}<h2 style="margin-top:22px">בנק הטעויות</h2>${o.length?`<p>${Object.entries(cnt).map(([k,n])=>`${KIND[k]||esc(k)}: ${n}`).join(', ')}</p><div class="row"><button class="btn main" data-a="run">תרגול הטעויות</button></div>`:'<div class="card"><p>עוד אין טעויות. כל תשובה שגויה בשלב הכלי הפותח, המלכודת או הפתרון תישמר כאן ותחזור אחרי יום, 3, 7 ו־16 ימים.</p><a class="btn" href="#/practice">לתרגול</a></div>'}
-  ${o.map(([id,e])=>{const q=byId[id];return `<article class="card"><h3>${q?`<a href="#/q/${id}">${rich(q.title)}</a>`:esc(id)}</h3><div class="meta"><span>${q?esc(q.source.label):'שאלה שאינה במאגר הטעון'}</span><b>${day(e.due)}</b><span>${e.kinds.map(k=>KIND[k]||esc(k)).join(', ')}</span></div><textarea rows="1" data-n="${id}" aria-label="הערה לטעות" placeholder="מה השתבש?" style="margin-top:10px">${esc(e.note)}</textarea><button class="btn text" data-rm="${id}">הסרה מהבנק</button></article>`}).join('')}
+  ${o.map(([id,e])=>{const q=byId[id];return `<article class="card"><h3>${q?`<a class="tap" href="#/q/${id}">${rich(q.title)}</a>`:esc(id)}</h3><div class="meta"><span>${q?esc(q.source.label):'שאלה שאינה במאגר הטעון'}</span><b>${day(e.due)}</b><span>${e.kinds.map(k=>KIND[k]||esc(k)).join(', ')}</span></div><textarea rows="1" data-n="${id}" aria-label="הערה לטעות" placeholder="מה השתבש?" style="margin-top:10px">${esc(e.note)}</textarea><button class="btn text" data-rm="${id}">הסרה מהבנק</button></article>`}).join('')}
   <section><h2>מעבר בין הטלפון לטאבלט</h2><p class="mute">מייצאים קובץ במכשיר אחד וטוענים בשני. לכל שאלה נשמר העדכון האחרון, ודבר לא נמחק.</p><div class="row"><button class="btn" data-a="export">ייצוא</button><button class="btn" data-a="import">ייבוא</button></div></section>`;
   view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='run')start(o.map(([i])=>i).filter(i=>byId[i]),'תרגול טעויות');else if(b.dataset.a)act(b.dataset.a);else if(b.dataset.topic)ctx.topic(b.dataset.topic);else if(b.dataset.rm){S.closeError(b.dataset.rm);errors();due();toast('הוסר מהבנק')}};
   view.onchange=e=>{if(e.target.dataset.n){S.setNote(e.target.dataset.n,e.target.value);toast('ההערה נשמרה')}};
@@ -256,15 +267,15 @@ function settings(){
 
 /* ---------- actions ---------- */
 async function unlock(k){
-  try{const p=await S.unlockPack(k);use(p);toast(`נטענו ${p.questions.length} שאלות`);return true}catch{toast('הקישור לא תקין, או שאין חיבור לרשת');return false}
+  try{const p=await S.unlockPack(k);use(p);toast(p.unsaved?'השאלות נטענו, אבל אין מקום לשמור אותן במכשיר. בפתיחה הבאה תצטרכו שוב את הקישור.':`נטענו ${p.questions.length} שאלות`);return true}catch{toast('הקישור לא תקין, או שאין חיבור לרשת');return false}
 }
 async function act(a){
-  if(a==='link'){const k=$('#lk').value.trim().split(/[\/#]/).pop();if(k&&await unlock(k)){route();due()}return}
+  if(a==='link'){const k=$('#lk').value.trim().split(/[\/#]/).pop();if(!k)return toast('קודם מדביקים את הקישור האישי');if(await unlock(k)){route();due()}return}
   if(a==='pack'||a==='import'){const i=$('#file');i.value='';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const d=JSON.parse(await f.text());
       if(d.kind==='harmonic-question-pack'){if(!S.validPack(d))throw 0;await S.savePack(d);use(d);toast(`נטענו ${d.questions.length} שאלות`)}
       else if(d.kind==='harmonic-progress')toast(`עודכנו ${S.importData(d)} רשומות`);else throw 0;
       route();due()}catch{toast('הקובץ אינו קובץ מאגר או גיבוי תקין של האפליקציה')}};i.click()}
-  else if(a==='export'){const name=`harmonic-${new Date().toISOString().slice(0,10)}.json`,f=new File([JSON.stringify(S.exportData())],name,{type:'application/json'});
+  else if(a==='export'){const name=`harmonic-${new Date().toLocaleDateString('en-CA')}.json`,f=new File([JSON.stringify(S.exportData())],name,{type:'application/json'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5e3);toast('קובץ הגיבוי ירד למכשיר')}
   else if(a==='wipe'){S.clearAll();L.reset();tries={};keepTries();forget();due();settings();toast('ההתקדמות נמחקה')}
@@ -272,9 +283,9 @@ async function act(a){
 }
 const use=p=>{qs=p?.questions||[];ver=p?.version;byId=Object.assign(Object.create(null),Object.fromEntries(qs.map(q=>[q.id,q])))};
 const due=()=>{const n=S.dueErrors().filter(([i])=>byId[i]).length,b=$('#due');b.hidden=!n;b.textContent=n};
-const theme=()=>{const t=S.state().settings.theme;t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t;refreshLab()};
+const theme=()=>{const t=S.state().settings.theme;t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t;for(const m of document.querySelectorAll('meta[name=theme-color]')){m.dataset.own??=m.content;m.content=t==='auto'?m.dataset.own:getComputedStyle(document.body).backgroundColor}refreshLab()};
 function route(){
-  const [,a='',b]=location.hash.split('/');
+  if(!topics)return;const [,a='',b]=location.hash.split('/');
   if(a==='unlock'){history.replaceState(null,'','#/');view.innerHTML='<h1>טוען את השאלות</h1>';unlock(b||'').then(()=>{route();due()});return}
  view.className='';view.onclick=view.onchange=null;document.body.classList.toggle('solving',a==='q'&&!!byId[b]);closeLab();L.stopTick();$('#help').close();if(a!=='q')live=null;
   ({__proto__:null,'':home,practice,q:()=>question(b),labs:()=>b?lab(b):labs(),errors,sheet:()=>L.learn(ctx),path:()=>L.learn(ctx,'path'),guide:()=>L.guide(ctx,b),exam:()=>L.exam(ctx,b),drill:()=>L.drill(ctx),settings}[a]||home)();
@@ -293,13 +304,19 @@ let last={t:0};addEventListener('click',e=>{const now=Date.now(),b=e.target.clos
   if(b&&e.clientX&&now-last.t<350&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<12&&(b!==last.b||b.dataset.sure)&&!b.closest('#lab')){e.preventDefault();e.stopPropagation();return}
   last={t:now,x:e.clientX,y:e.clientY,b};
   if(b?.matches('a[href^="#/q/"]')&&!b.closest('.go,.move')){renew(b.hash.slice(4));keepTries()}},true);
+document.querySelector('.skip').onclick=e=>{e.preventDefault();view.focus();view.scrollIntoView()};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lk')act('link')});
+// The app often stays in memory overnight: the due badge and the home screen follow the date.
+let today=new Date().toDateString();document.addEventListener('visibilitychange',()=>{const d=new Date().toDateString();if(document.hidden||d===today)return;today=d;due();if(/^#?\/?$/.test(location.hash)||location.hash==='#/errors'){route()}});
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{fitMath(view);refreshLab()},120)});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refreshLab);
-const ctx={view,start,badge,spec,side,noPack,act:a=>act(a),due:()=>due(),/** Carry a drill answer into the full question, so it is not asked again. */
+const ctx={view,start,pane:showHelp,badge,spec,side,noPack,act:a=>act(a),due:()=>due(),/** Carry a drill answer into the full question, so it is not asked again. */
   seed(id,k,a){const q=byId[id],A=tries[id]={...structuredClone(NEW),id},o=k==='first'?q.first_step:q.trap;A[k]=o.answer;if(a!==o.answer){A.tried[k]=[a];A.shown[k]=1}keepTries()},topic:t=>start(applyFilter(qs,{...emptyFilter(),topics:[t]}).map(q=>q.id),TD[t].name),get qs(){return qs},get byId(){return byId},get TD(){return TD},get topics(){return topics},get G(){return G}};
-[topics,G]=await Promise.all(['topics','guides'].map(async f=>(await fetch(`data/${f}.json`)).json()));TD=Object.assign(Object.create(null),Object.fromEntries(topics.topics.map(t=>[t.id,t])));
+S.onSaveError(()=>toast('אין מקום פנוי במכשיר, ולכן ההתקדמות לא נשמרת. פנו מקום וייצאו גיבוי.'));
+try{[topics,G]=await Promise.all(['topics','guides'].map(async f=>(await fetch(`data/${f}.json`)).json()))}catch(e){view.innerHTML='<h1>האפליקציה לא נטענה</h1><p>בדקו את החיבור לרשת ונסו שוב.</p><button class="btn main">לנסות שוב</button>';view.onclick=e=>e.target.closest('button')&&location.reload();throw e}
+TD=Object.assign(Object.create(null),Object.fromEntries(topics.topics.map(t=>[t.id,t])));
 theme();use(await S.loadPack());route();due();
 if(qs.length&&ver!==topics.version)S.packKey().then(async k=>{if(k){use(await S.unlockPack(k));if(!live)route()}}).catch(()=>{});
 document.fonts?.ready.then(()=>{fitMath(view);refreshLab()});
-if(navigator.serviceWorker?.controller){let once;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!once&&!live){once=1;location.reload()}})}
+if(navigator.serviceWorker?.controller){let once;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!once&&!live&&!L.busy()){once=1;location.reload()}})}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});

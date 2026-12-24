@@ -24,14 +24,14 @@ function series(root){
   const b=root.querySelector('#b'),go=k=>({see,ab,build})[k](b);onSeg(root,'mode',go);see(b);
 }
 function see(root){
-  root.innerHTML=`<label class="mute" for="fn">פונקציה</label><select id="fn">${M.SERIES.map((s,i)=>`<option value="${i}">${['x','|x|','אינדיקטור של [0, π]','x − π בחצי הימני','π − x ימין, x שמאל','sin 4|x|','cos x בקטע האמצעי'][i]}</option>`).join('')}</select>
+  root.innerHTML=`<label class="mute" for="fn">פונקציה</label><select id="fn">${M.SERIES.map((s,i)=>`<option value="${i}">${['x','|x|','אינדיקטור של \u2066[0, π]\u2069','x − π בחצי הימני','π − x ימין, x שמאל','sin 4|x|','cos x בקטע האמצעי'][i]}</option>`).join('')}</select>
   <div class="lab"><div><p id="t"></p><canvas id="c" role="img" aria-label="גרף הפונקציה והסכום החלקי"></canvas><p class="row"><span class="lg d" style="--c:var(--mute)">ההמשכה המחזורית</span><span class="lg" style="--c:var(--time)">הסכום החלקי</span></p><canvas id="s" role="img" aria-label="מקדמי הטור"></canvas><p class="row"><span class="lg" style="--c:var(--freq)">${L('a_n')}</span><span class="lg" style="--c:var(--time)">${L('b_n')}</span></p></div>
   <div>${ctl('N','סדר N',1,60,1,9)}${ctl('p','נקודה '+L('x_0'),-3.5,3.5,.01,0)}<div class="row"><button class="chip" data-x="0">${L('x_0=0')}</button><button class="chip" data-x="${PI}">${L('x_0=\\pi')}</button></div>
   <div class="card"><h3>נחשו לפני שמגלים</h3><p>לאן הטור מתכנס ב־${L('x_0')}? והאם ההתכנסות בכל הקטע במידה שווה?</p><button class="btn" id="rv">הצגת התשובה</button><div id="a"></div></div><p id="r" class="read" aria-live="polite"></p></div></div>`;
   const $=$$(root);let S,co,open=false,x0=0;
   const P=new Plot($('c'),{x:[-3.6,3.6],y:[-4,4],h:230,xt:PIT}),Q=new Plot($('s'),{x:[-.7,20.7],y:[-1,1],h:130,xt:[0,5,10,15,20]});
   const draw=()=>{
-    const N=+$('N').value;$('No').textContent=N;$('po').textContent=fx(x0,2);
+    const N=+$('N').value;$('No').textContent=N;$('po').textContent=abs(abs(x0)-PI)<1e-9?x0<0?'−π':'π':fx(x0,2);
     P.begin().line(x=>M.periodic(S.f,x),'--mute',{w:1.6,dash:[5,4],jump:.35}).line(x=>M.partial(co,N,x),'--time').vline(x0,'--freq');
     const v=M.partial(co,N,x0);P.dot(x0,v,'--time');if(open)P.dot(x0,M.dirichlet(S.f,x0),'--freq',6,true);
     Q.begin();for(let n=0;n<=20;n++){const on=n<=N;if(on){Q.stem(n-.14,n?co.a[n]:co.a[0]/2,'--freq',{r:3});if(n)Q.stem(n+.14,co.b[n],'--time',{r:3})}}
@@ -39,7 +39,7 @@ function see(root){
     if(open){const u=S.jumps.length===0,d=M.dirichlet(S.f,x0);$('a').innerHTML=`<p class="say">הטור מתכנס ב־${L('x_0')} ל־<b dir="ltr">${fx(d)}</b>, ממוצע הגבולות החד־צדדיים. ${u?'ההמשכה המחזורית רציפה והנגזרת רציפה למקוטעין, ולכן ההתכנסות <b>במידה שווה</b>.':'יש קפיצה '+S.jumps.map(j=>j==='in'?'ב־0':'בתפר ±π').join(' וגם ')+', ולכן ההתכנסות <b>אינה במידה שווה</b>. ליד הקפיצה נשארת חריגה של כ־9% מגודלה, גם כש־N גדל.'}</p>`}else $('a').innerHTML='';
   };
   const load=i=>{S=M.SERIES[i];co=M.fourier(S.f,S.br,60);let m=0;for(let x=-PI;x<PI;x+=.01)m=Math.max(m,abs(S.f(x)));const lo=S.id==='step'?-.3*m:-1.3*m;P.y=[S.id==='half'?-.25:S.id==='abs'?-.5:lo,1.3*m];const k=Math.max(...co.a.slice(1).map(abs),abs(co.a[0]/2),...co.b.map(abs))*1.15;Q.y=[-k,k];$('t').innerHTML=L('\\displaystyle '+S.tex);open=false;draw()};
-  $('fn').onchange=e=>load(+e.target.value);$('N').oninput=draw;$('p').oninput=e=>{x0=+e.target.value;draw()};
+  $('fn').onchange=e=>load(+e.target.value);$('N').oninput=draw;$('p').oninput=e=>{x0=+e.target.value;for(const k of [-PI,PI])if(abs(x0-k)<.006)x0=k;draw()};
   root.onclick=e=>{const c=e.target.closest('[data-x]');if(c){x0=+c.dataset.x;$('p').value=x0;draw()}};
   P.drag(x=>{x0=Math.max(-3.5,Math.min(3.5,x));for(const k of [-PI,0,PI])if(abs(x0-k)<.06)x0=k;$('p').value=x0;draw()});
   $('rv').onclick=()=>{open=!open;$('rv').textContent=open?'הסתרה':'הצגת התשובה';draw()};
@@ -86,9 +86,9 @@ function transform(root){
     if(T)Q.line(w=>T(w).re,'--freq',{w:1.8,dash:[5,4]}).line(w=>T(w).im,'--ok',{w:1.8,dash:[5,4]});else Q.line(w=>Math.hypot(G(w).re,G(w).im),'--mute',{w:1.6,dash:[5,4]});
     Q.line(w=>G(w).re,'--freq').line(w=>G(w).im,'--ok',{w:2});
     const n=v=>String(+v.toFixed(2)),ar=`${p.a===1?'':n(p.a)}x${p.b?(p.b>0?'+':'')+n(p.b):''}`;
-    $('t').innerHTML=D(`f=${B.tex}\\ \\longrightarrow\\ \\hat f(\\omega)=${B.ft}\\qquad ${p.c?`\\cos(${n(p.c)}x)\\,`:''}f(${ar})\\ \\longrightarrow\\ `+(p.c?`\\tfrac12\\left(\\hat h(\\omega-${n(p.c)})+\\hat h(\\omega+${n(p.c)})\\right),\\ \\hat h(\\omega)=`:'')+`${p.a===1?'':`\\tfrac1{${n(p.a)}}`}${p.b?`e^{i\\omega\\cdot${n(p.b/p.a)}}`:''}\\hat f${p.a===1?'(\\omega)':`\\!\\left(\\tfrac{\\omega}{${n(p.a)}}\\right)`}`);
+    $('t').innerHTML=D(`f=${B.tex}\\ \\longrightarrow\\ \\hat f(\\omega)=${B.ft}\\qquad ${p.c?`\\cos(${n(p.c)}x)\\,`:''}f(${ar})\\ \\longrightarrow\\ `+(p.c?`\\tfrac12\\left(\\hat h(\\omega-${n(p.c)})+\\hat h(\\omega+${n(p.c)})\\right),\\ \\hat h(\\omega)=`:'')+`${p.a===1?'':`\\tfrac1{${n(p.a)}}`}${p.b?`e^{i\\omega\\cdot${p.b<0?`(${n(p.b/p.a)})`:n(p.b/p.a)}}`:''}\\hat f${p.a===1?'(\\omega)':`\\!\\left(\\tfrac{\\omega}{${n(p.a)}}\\right)`}`);
     const E=M.integrate(x=>g(x)**2,-30,30,12000),F=2*PI*M.integrate(w=>G(w).re**2+G(w).im**2,-150,150,24000);
-    $('r').innerHTML=mode==='see'?`<span>${L('\\int|g|^2')} = <span dir="ltr">${fx(E,2)}</span></span><span>${L('2\\pi\\int|\\hat g|^2')} = <span dir="ltr">${fx(F,2)}</span></span><span>${L('\\hat g(0)=\\frac1{2\\pi}\\int g')} = <span dir="ltr">${fx(G(0).re)}</span></span>`:'';fitMath(root)};
+    $('r').innerHTML=mode==='see'?`<span>${L('\\int|g|^2')} = <span dir="ltr">${fx(E,2)}</span></span><span>${L('2\\pi\\int|\\hat g|^2')} = <span dir="ltr">${fx(F,2)}</span></span><span>${L('\\hat g(0)=\\frac1{2\\pi}\\int g')} = <span dir="ltr">${fx(G(0).re)}</span></span><span class="mute">החישוב מקורב, ולכן ייתכן הבדל קטן בספרה האחרונה.</span>`:'';fitMath(root)};
   const neu=()=>{goal={a:pick([.5,.75,1.5,2,2.5]),b:pick([-2,-1,0,1,2]),c:pick([0,0,3,5])};$('a').value=1;$('b').value=0;$('k').value=0;ch();draw()};
   const ch=()=>{$('ch').innerHTML=mode==='rev'?`<div class="card"><h3>מה הייתה הפונקציה בזמן?</h3><p>הקווים המקווקווים הם ההתמרה הנתונה. מצאו ${L('a,b,c')} שמתאימים לה.</p><div class="row"><button class="btn main" id="ck">בדיקה</button><button class="btn" id="nx">אתגר חדש</button></div><div id="an" aria-live="polite"></div></div>`:'';
     if(mode==='rev'){$('nx').onclick=neu;$('ck').onclick=()=>{const p=val(),bad=[abs(p.a-goal.a)>.11?'הרוחב והגובה (מתיחה)':'',abs(p.b-goal.b)>.16?'החלק המדומה והתנודה (הזזה)':'',abs(p.c-goal.c)>.21?'מיקום השיאים (מודולציה)':''].filter(Boolean);$('an').innerHTML=`<p class="say ${bad.length?'bad':'ok'}">${bad.length?'עדיין לא תואם: '+bad.join(', ')+'.':`נכון: ${L(`a=${goal.a},\\ b=${goal.b},\\ c=${goal.c}`)}.`}</p>`}}};
@@ -115,11 +115,12 @@ function conv(root){
   $('fn').onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;for(const k of $('fn').children)k.setAttribute('aria-pressed',k===c);load(+c.dataset.i)};
   $('x').oninput=e=>{x=+e.target.value;draw()};const mv=v=>{x=Math.max(C.t[0],Math.min(C.t[1],v));$('x').value=x;draw()};let s0,v0;P.drag(v=>mv(v0+v-s0),v=>{s0=v;v0=x});Q.drag(mv);
   $('ck').onclick=()=>{const v=M.convAt(C,ask),u=parseFloat($('in').value);if(!Number.isFinite(u)){$('a').innerHTML='<p class="say bad">כתבו מספר ואז בדקו.</p>';return}const ok=abs(u-v)<Math.max(.015,.02*abs(v));full=ok;$('a').innerHTML=`<p class="say ${ok?'ok':'bad'}">${ok?`נכון, <b dir="ltr">${fx(v)}</b>. ${rich(C.hint)}`:'לא מדויק. גררו את '+L('x')+` עד ${ask} וקראו את גבולות האינטגרל.`}</p>`;draw()};
+  $('in').onkeydown=e=>{if(e.key==='Enter')$('ck').click()};
   load(0);redraw=draw;
 }
 function sampling(root){
   root.innerHTML=`<p class="note"><b>העשרה.</b> דגימה וקיפול תדר אינם מופיעים בסילבוס, בספר או בדף הנוסחאות. הקשר לבחינה: ב־2022-23 ב מועד א שאלה 4ב(2) נתון ש־${L('\\hat f')} נתמכת ב־${L('[-\\pi,\\pi]')} והערכים במספרים השלמים קובעים את הפונקציה.</p>${seg('mode',[['see','חקירה'],['rev','אתגר הפוך']])}
-  <div class="lab" style="margin-top:14px"><div><canvas id="c" role="img" aria-label="האות והדגימות"></canvas><p class="row"><span class="lg" style="--c:var(--time)" id="l1">${L('\\cos\\omega x')}</span><span class="lg d" style="--c:var(--freq)">התדר הנמוך ביותר שמתאים לדגימות</span></p><canvas id="s" role="img" aria-label="תמונת התדר עם ההעתקים"></canvas><p class="mute">בתדר: הקו המלא הוא התדר המקורי, החלולים הם ההעתקים, והתחום בין הקווים האנכיים הוא ${L('[-\\frac\\pi T,\\frac\\pi T]')}.</p></div>
+  <div class="lab" style="margin-top:14px"><div><canvas id="c" role="img" aria-label="האות והדגימות"></canvas><p class="row"><span class="lg" style="--c:var(--time)" id="l1">${L('\\cos\\omega x')}</span><span class="lg d" style="--c:var(--freq)" id="l2"></span></p><canvas id="s" role="img" aria-label="תמונת התדר עם ההעתקים"></canvas><p class="mute" id="l3">בתדר: הקו המלא הוא התדר המקורי, החלולים הם ההעתקים, והתחום בין הקווים האנכיים הוא ${L('[-\\frac\\pi T,\\frac\\pi T]')}.</p></div>
   <div>${ctl('w','תדר '+L('\\omega'),.2,12,.1,5)}${ctl('T','מרווח T',.2,1.6,.05,1)}<p id="r" aria-live="polite"></p><div id="ch"></div></div></div>`;
   const $=$$(root);let mode='see',goal=0;const P=new Plot($('c'),{x:[-.3,8],y:[-1.35,1.35],h:210,xt:[0,2,4,6,8]}),Q=new Plot($('s'),{x:[-14,14],y:[-.1,1.25],h:130,xt:[-12,-6,0,6,12]});
   const draw=()=>{const w=mode==='rev'?goal:+$('w').value,T=mode==='rev'?1:+$('T').value,al=M.alias(w,T);$('wo').textContent=mode==='rev'?'?':fx(w,1);$('To').textContent=fx(T,2);
@@ -127,9 +128,10 @@ function sampling(root){
     for(let n=0;n*T<=8;n++)P.dot(n*T,cos(w*n*T),'--ink',5);
     Q.begin().vline(-PI/T,'--ok').vline(PI/T,'--ok');if(mode==='see'){for(let k=-8;k<=8;k++)for(const s of [-1,1])if(k)Q.stem(s*w+k*2*PI/T,.7,'--freq',{w:2,hollow:true});for(const s of [-1,1])Q.stem(s*w,1,'--time')}
     if(mode==='see')$('r').innerHTML=w<=PI/T+1e-9?`${L('\\omega\\le\\frac\\pi T')}: הדגימות קובעות את התדר, <b dir="ltr">${fx(al,2)}</b>.`:`${L('\\omega>\\frac\\pi T')}: אותן דגימות בדיוק מתקבלות מתדר <b dir="ltr">${fx(al,2)}</b>. זה קיפול.`;else{$('r').innerHTML='';$('wo').textContent=fx(+$('w').value,1)}};
+  const say=$('l3').innerHTML,legend=()=>{$('l2').innerHTML=mode==='rev'?`${L('\\cos\\omega x')} לפי התדר שבחרתם`:'התדר הנמוך ביותר שמתאים לדגימות';$('l3').innerHTML=mode==='rev'?`התחום בין הקווים האנכיים הוא ${L('[-\\pi,\\pi]')}.`:say};legend();
   const neu=()=>{goal=pick([.6,1.1,1.6,2.1,2.6])+pick([0,2*PI]);$('w').value=6;$('ch').innerHTML=`<div class="card"><h3>איזה תדר ב־${L('[0,\\pi]')} מתאים לנקודות?</h3><p>${L('T=1')}. הזיזו את ${L('\\omega')} עד שהעקומה עוברת בכל הדגימות.</p><div class="row"><button class="btn main" id="ck">בדיקה</button><button class="btn" id="nx">אתגר חדש</button></div><div id="an" aria-live="polite"></div></div>`;$('nx').onclick=neu;
     $('ck').onclick=()=>{const u=+$('w').value,t=M.alias(goal,1),same=abs(M.alias(u,1)-t)<.06;$('an').innerHTML=`<p class="say ${same&&u<=PI?'ok':'bad'}">${same?(u<=PI?'נכון. כל תדר אחר עם אותן דגימות נמצא מחוץ לתחום.':'העקומה עוברת בנקודות, אבל התדר מחוץ ל־'+L('[0,\\pi]')+'. חפשו את התדר הנמוך.'):'העקומה עוד לא עוברת בכל הנקודות.'}</p>`};draw()};
-  onSeg(root,'mode',k=>{mode=k;$('T').closest('.ctl').hidden=k==='rev';$('l1').hidden=k==='rev';k==='rev'?neu():($('ch').innerHTML='',draw())});$('w').oninput=$('T').oninput=draw;draw();redraw=draw;
+  onSeg(root,'mode',k=>{mode=k;$('T').closest('.ctl').hidden=k==='rev';$('l1').hidden=k==='rev';legend();k==='rev'?neu():($('ch').innerHTML='',draw())});$('w').oninput=$('T').oninput=draw;draw();redraw=draw;
 }
 let redraw=null;
 export function openLab(id,root){redraw=null;({series,transform,conv,sampling})[id](root)}

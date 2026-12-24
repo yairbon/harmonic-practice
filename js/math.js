@@ -41,6 +41,7 @@ export function lines(t,level=1){
     else if(!d){
       if(k==='('||k==='[')par++;else if(k===')'||k===']')par=Math.max(0,par-1);
       if(k==='\\\\'){push(false);rel=0;par=0;continue}
+      if(k==='\\quad'&&(last===','||last===';')&&!par){push(false);rel=0;continue}
       if(k==='&'){if(!cur.trim())cont=true;continue}
       if(k==='\\qquad'||k==='\\Longrightarrow'){push(false);rel=0;if(k==='\\qquad')continue}
       else if(REL.includes(k)){if(cur.replace(/\\quad|\s/g,'')&&(rel||cont||level>1&&size(cur)>12))push(true);rel++}
@@ -53,10 +54,21 @@ export function lines(t,level=1){
 }
 /** Marks formulas wider than their container so they scroll instead of stretching the page. */
 export function fitMath(root){
-  for(const m of root.querySelectorAll('.m')){m.classList.remove('long');const box=m.closest('.box,.opt>span:last-child,td,p,div');if(!box?.clientWidth)continue;
-    // Short formulas stay on one line; a long one may break between terms, and scrolls only if one term is too wide.
-    m.classList.add('nb');if(m.getBoundingClientRect().width>box.clientWidth*.6) m.classList.remove('nb');if(m.getBoundingClientRect().width>box.clientWidth) m.classList.add('long')}
-  for(const m of root.querySelectorAll('.md')){
+  // Reading and writing alternate in whole passes: one layout per pass, not one per formula.
+  const width=m=>m.getBoundingClientRect().width;let l=[...root.querySelectorAll('.m')];
+  for(const m of l){m.classList.remove('long');if(m.style.fontSize)m.style.fontSize=''}
+  l=l.map(m=>({m,W:m.closest('.box,.opt>span:last-child,td,p,div')?.clientWidth})).filter(x=>x.W);
+  // Short formulas stay on one line; a long one may break between terms, and scrolls only if one term is too wide.
+  for(const x of l)x.m.classList.add('nb');
+  for(const x of l)x.w=width(x.m);
+  for(const x of l)if(x.w>x.W*.6)x.m.classList.remove('nb');
+  for(const x of l)x.w=width(x.m);
+  l=l.filter(x=>x.w>x.W);
+  for(const x of l)x.m.style.fontSize=`${Math.max(76,Math.floor(97*x.W/x.w))}%`;
+  for(const x of l)x.w=width(x.m);
+  for(const x of l)if(x.w>x.W)x.m.classList.add('long');
+  // Formulas inside a closed part have no width yet; they are fitted when it opens.
+  for(const m of [...root.querySelectorAll('.md')].filter(m=>m.clientWidth)){
     const w=m.dataset.t?m.clientWidth:0,wide=()=>m.scrollWidth>m.clientWidth+2;
     if(m.dataset.w&&+m.dataset.w!==w){m.innerHTML=tex(m.dataset.t,true);m.style.fontSize='';delete m.dataset.w}
     if(w&&!m.dataset.w&&wide())for(const l of [1,2,3]){const h=tex(lines(m.dataset.t,l),true);if(h.startsWith('<code'))break;m.innerHTML=h;m.dataset.w=w;if(!wide())break}

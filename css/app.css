@@ -41,6 +41,8 @@ section+section{margin-top:28px}
 .md{display:block;direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.6rem 0;padding:4px 2px;scrollbar-width:thin}
 .md .katex-display{margin:0}
 .md .katex-display>.katex{white-space:nowrap}
+.tap{display:block;padding:9px 0;margin:-9px 0}
+.m.long{mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);padding-inline-end:20px}
 .md.long{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);padding-inline-end:28px}
 .md.long.end{mask-image:none;-webkit-mask-image:none}
 /* KaTeX struts are taller than the glyphs and would swallow taps on nearby buttons */
@@ -81,7 +83,7 @@ canvas{display:block;width:100%;touch-action:pan-y;cursor:grab;border-radius:8px
 .lab{display:grid;gap:14px}
 .ctl{display:grid;grid-template-columns:minmax(74px,auto) 1fr 58px;gap:10px;align-items:center;min-height:44px}
 .ctl output{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;height:32px;accent-color:var(--act);direction:ltr;margin:0}
+input[type=range]{width:100%;height:44px;accent-color:var(--act);direction:ltr;margin:0}
 .read{display:flex;flex-wrap:wrap;gap:6px 22px;font-variant-numeric:tabular-nums}
 .lg{display:inline-flex;align-items:center;gap:6px;font-size:.9rem}.lg:before{content:"";width:18px;height:3px;border-radius:2px;background:var(--c)}
 .lg.d:before{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
@@ -222,4 +224,6 @@ section+section.stage,.stage{margin:20px 0 0;scroll-margin:64px 0 96px;outline:0
 .hints{margin:4px 0 0}.hint{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0 0;outline:0;scroll-margin:70px 0 96px}.hint b{color:var(--act)}.hint p{margin:2px 0 0}
 /* questions of a week */
 .week h4{margin:16px 0 6px}.wq{margin:0;border-top:1px solid var(--line)}.wq summary{min-height:42px;display:flex;align-items:center;padding:0 14px;color:var(--act);font-weight:600;cursor:pointer}.wq ol{list-style:none;margin:0;padding:0 6px 6px}.wq li{margin:0;border:0;padding:0}
-.qlink{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:8px;color:inherit;font:inherit;cursor:pointer}.qlink small{display:block;color:var(--mute)}.st{flex:none;font-size:.82em;color:var(--mute)}.st.ok{color:var(--act)}.wq .mute,.wn{margin:0;padding:6px 14px 12px}
+.qlink{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:8px;color:inherit;font:inherit;cursor:pointer}.qlink small{display:block;color:var(--mute)}.qlink .st{flex:none;font-size:.82em;color:var(--mute)}.qlink .st.ok{color:var(--act)}.wq .mute,.wn{margin:0;padding:6px 14px 12px}
+/* intuition */
+.intu h4{margin:12px 0 4px}.intu>h3{margin:18px 0 4px}.intu .panel{margin:0 0 12px}.intu .lead{margin:6px 0}

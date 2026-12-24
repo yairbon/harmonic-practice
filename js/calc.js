@@ -8,12 +8,12 @@ function pow(a,b){
 }
 const cosh=a=>half(add(exp(a),exp(neg(a)))),sinh=a=>half(add(exp(a),neg(exp(neg(a)))));
 const cos=a=>cosh(mul(I,a)),sin=a=>neg(mul(I,sinh(mul(I,a))));
-const FN={sinh,cosh,sin,cos,tan:a=>div(sin(a),cos(a)),exp,ln,log:ln,sqrt:a=>a.im===0&&a.re>=0?C(Math.sqrt(a.re)):exp(half(ln(a))),abs:a=>C(abs(a)),sign:a=>C(Math.sign(a.re)),sgn:a=>C(Math.sign(a.re))};
+const FN={sinh,cosh,sin,cos,tan:a=>div(sin(a),cos(a)),cot:a=>div(cos(a),sin(a)),tanh:a=>div(sinh(a),cosh(a)),coth:a=>div(cosh(a),sinh(a)),arctan:a=>C(Math.atan(a.re)),exp,ln,log:ln,sqrt:a=>a.im===0&&a.re>=0?C(Math.sqrt(a.re)):exp(half(ln(a))),abs:a=>C(abs(a)),sign:a=>C(Math.sign(a.re)),sgn:a=>C(Math.sign(a.re))};
 const NAMES=[...Object.keys(FN),'pi'].sort((a,b)=>b.length-a.length);
 export class Bad extends Error{}
-const SUP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
+const FR={'½':'(1/2)','⅓':'(1/3)','⅔':'(2/3)','¼':'(1/4)','¾':'(3/4)','⅛':'(1/8)','⅜':'(3/8)','⅝':'(5/8)','⅞':'(7/8)','⅕':'(1/5)','⅖':'(2/5)','⅗':'(3/5)','⅘':'(4/5)','⅙':'(1/6)','⅚':'(5/6)','⅐':'(1/7)','⅑':'(1/9)','⅒':'(1/10)'},FRS=Object.keys(FR).join(''),SUP={'⁻':'-','⁺':'+','ⁿ':'n','⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
 function lex(s,vars){
-  s=s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,m=>'^'+[...m].map(c=>SUP[c]).join('')).replace(/[−–—]/g,'-').replace(/[·×∙]/g,'*').replace(/[÷:]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[ωΩ]/g,'w').replace(/α/g,'a').replace(/δ/g,'d').replace(/\*\*/g,'^').replace(/[[{]/g,'(').replace(/[\]}]/g,')');
+  s=s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ]+/g,m=>'^('+[...m].map(c=>SUP[c]).join('')+')').replace(new RegExp(`(\\d+)([${FRS}])`,'g'),(_,n,c)=>`(${n}+${FR[c]})`).replace(new RegExp(`[${FRS}]`,'g'),c=>FR[c]).replace(/[−–—‐‑]/g,'-').replace(/[·×∙⋅•]/g,'*').replace(/[÷:⁄∕]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[ωΩ]/g,'w').replace(/α/g,'a').replace(/δ/g,'d').replace(/\*\*/g,'^').replace(/[[{]/g,'(').replace(/[\]}]/g,')');
   const out=[],push=x=>out.push({...x,sp:i>0&&/\s/.test(s[i-1])});let i=0;
   while(i<s.length){
     const r=s.slice(i);let m;
@@ -30,18 +30,18 @@ function lex(s,vars){
   return out;
 }
 /** tight: 1/2π is 1/(2π), while 1/2 e^x stays a half of e^x. wide: e^-2x is e^(-2x). check() tries every reading, and the preview shows the one that is used. */
-export function parse(src,vars=[],tight=true,wide=false){
+export function parse(src,vars=[],tight=true,wide=false,open=true){
   const t=lex(src,vars);let p=0,bars=0;const at=k=>t[p]?.k===k,starts=()=>t[p]&&('ncvf('.includes(t[p].k)||t[p].k==='|'&&!bars);
   const need=(k,m)=>{if(!at(k))throw new Bad(m);p++};
   const sum=()=>{let a=prod();while(at('+')||at('-')){const o=t[p++].k;a={o,a,b:prod()}}return a};
-  const sticks=()=>{const x=t[p];return x&&(x.k==='n'||x.k==='v'||x.k==='c'&&x.v!=='e'||x.k==='f'&&x.v==='sqrt'||x.k==='('&&!x.sp)};
+  const sticks=()=>{const x=t[p];return x&&(x.k==='n'||x.k==='v'||x.k==='c'&&x.v!=='e'||x.k==='f'&&x.v==='sqrt'||open&&x.k==='('&&!x.sp)};
   const below=()=>{let a=unary();if(tight)while(sticks())a={o:'.',a,b:power()};return a};
   const prod=()=>{let a=unary();for(;;){if(at('*')||at('/')){const o=t[p++].k;a={o,a,b:o==='/'?below():unary()}}else if(starts())a={o:'.',a,b:power()};else return a}};
   const unary=()=>{if(at('-')){p++;return{o:'neg',a:unary()}}if(at('+')){p++;return unary()}return power()};
-  const expo=()=>{if(at('-')){p++;return{o:'neg',a:expo()}}if(at('+'))p++;let a=power();if(wide)while(starts()&&!at('('))a={o:'.',a,b:power()};return a};
+  const expo=()=>{if(at('-')){p++;return{o:'neg',a:expo()}}if(at('+'))p++;let a=power();if(wide)while(starts()&&!at('(')&&t[p].v!=='e')a={o:'.',a,b:power()};return a};
   const power=()=>{const a=atom();if(at('^')){p++;return{o:'^',a,b:expo()}}return a};
   // sin 2x takes the whole product, sqrt 2 takes one factor.
-  const arg=f=>{if(at('(')||at('|')&&!bars)return atom();if(at('-')){p++;return{o:'neg',a:arg(f)}}let a=power();if(f!=='sqrt')while(t[p]&&'ncv'.includes(t[p].k))a={o:'.',a,b:power()};return a};
+  const arg=f=>{if(at('(')||at('|')&&!bars)return atom();if(at('-')){p++;return{o:'neg',a:arg(f)}}let a=power();if(f!=='sqrt')while(t[p]&&'ncv'.includes(t[p].k)&&t[p].v!=='e')a={o:'.',a,b:power()};return a};
   const atom=()=>{const x=t[p++];if(!x)throw new Bad('הביטוי נקטע באמצע.');
     if(x.k==='n')return{o:'n',v:x.v};if(x.k==='c'||x.k==='v')return{o:x.k,v:x.v};
     if(x.k==='('){const b=bars;bars=0;const a=sum();bars=b;need(')','חסר סוגר סוגר.');return{o:'()',a}}
@@ -67,20 +67,20 @@ export function toTex(n){
 }
 const envs=f=>f.v?f.p.map(r=>Object.fromEntries(f.v.map((k,i)=>[k,r[i]]))):[{}];
 const vals=(n,f)=>envs(f).map(e=>evaluate(n,e)),fine=u=>u.every(z=>isFinite(z.re)&&isFinite(z.im));
-const same=(u,c,t=5e-4)=>u.every((z,i)=>abs(add(z,neg(c[i])))<=t*Math.max(abs(c[i]),c.every(y=>abs(y)<1e-9)?1e-3:1e-6));
+const same=(u,c,t=5e-4)=>u.every((z,i)=>abs(add(z,neg(c[i])))<=Math.max(1e-12,t*Math.max(abs(c[i]),c.every(y=>abs(y)<1e-9)?1e-3:1e-6)));
 const P=Math.PI,RATIO=[[-1,'הגודל נכון, אבל הסימן הפוך. בדקו איפה התהפך מינוס.'],[2*P,'יצא גדול פי $2\\pi$. בדקו אם הגורם $\\frac1{2\\pi}$ של ההתמרה או של $c_n$ נשכח.'],[1/(2*P),'יצא קטן פי $2\\pi$. בדקו את ה־$2\\pi$ של פלנשרל או של משפט הקונבולוציה.'],[2,'יצא גדול פי $2$. בדקו זוגיות, חצי ציר, או $\\frac{a_0}2$.'],[.5,'יצא קטן פי $2$. בדקו זוגיות, חצי ציר, או $\\frac{a_0}2$.'],[P,'יצא גדול פי $\\pi$. בדקו את הגורם $\\frac1\\pi$ במקדמים או במכפלה הפנימית.'],[1/P,'יצא קטן פי $\\pi$. בדקו את הגורם שלפני האינטגרל.'],[4,'יצא גדול פי $4$. לרוב זה גורם $2$ שהועלה בריבוע.'],[.25,'יצא קטן פי $4$. לרוב זה גורם $2$ שהועלה בריבוע.'],[Math.SQRT2,'יצא גדול פי $\\sqrt2$. בדקו את הנרמול.'],[Math.SQRT1_2,'יצא קטן פי $\\sqrt2$. בדקו את הנרמול.'],[Math.sqrt(2*P),'יצא גדול פי $\\sqrt{2\\pi}$. בדקו מה קרה ל־$2\\pi$ כשהוצאתם שורש.'],[1/Math.sqrt(2*P),'יצא קטן פי $\\sqrt{2\\pi}$. בדקו מה קרה ל־$2\\pi$ כשהוצאתם שורש.']];
 /** Returns {ok,tex,hint}. Throws Bad when the text is not an expression. */
 export function check(src,f){
-  const V=f.v||[],c=vals(parse(f.e,V,false),f),reads=[];
-  for(const [tight,wide] of [[true,false],[false,false],[true,true],[false,true]]){
-    const n=parse(src,V,tight,wide),u=vals(n,f);
-    if(fine(u)&&(same(u,c)||f.pm&&same(u,c.map(neg))))return{ok:true,tex:toTex(n)};
+  const V=f.v||[],c=vals(parse(f.e,V,false),f),reads=[],dec=/[.,]\d/.test(src),t=/[.,]\d{3}/.test(src)?5e-4:1e-11;
+  for(const [tight,wide,open] of [[true,false],[false,false],[true,false,false],[true,true],[false,true],[true,true,false]]){
+    const n=parse(src,V,tight,wide,open),u=vals(n,f);
+    if(fine(u)&&(same(u,c,t)||f.pm&&same(u,c.map(neg),t)))return{ok:true,tex:toTex(n)};
     reads.push({n,u});
   }
   const {n,u}=reads[0],say=(h,m=n)=>({ok:false,tex:toTex(m),hint:h});
   if(!fine(u))return say('הביטוי לא מוגדר באחת הנקודות שבדקתי. בדקו חלוקה באפס.');
   for(const [e,h] of f.h||[]){const w=vals(parse(e,V,false),f),m=reads.find(x=>fine(x.u)&&same(x.u,w));if(m)return say(h,m.n)}
-  if(!f.v&&same(u,c,1e-2))return say('קרוב מאוד, אבל לא מדויק. כתבו ביטוי מדויק או יותר ספרות.');
+  if((!f.v||dec)&&same(u,c,1e-2))return {...say('קרוב מאוד, אבל לא מדויק. כתבו ביטוי מדויק או יותר ספרות.'),near:dec};
   if(c.some(z=>abs(z)<1e-9))return say(null);
   for(const [k,h] of RATIO)if(same(u,c.map(z=>mul(C(k),z))))return say(h);
   if(f.v&&c.some(z=>Math.abs(z.im)>1e-6)&&same(u,c.map(z=>C(z.re,-z.im))))return say('הסימן של $i$ הפוך. בדקו את המעריך $e^{-i\\omega x}$ בהתמרה.');
