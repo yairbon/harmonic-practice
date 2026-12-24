@@ -13,7 +13,8 @@
     "E04",
     "E05"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "זהות הפולריזציה הקצרה נכונה רק מעל הממשיים, ובמרוכבים מתקבל רק החלק הממשי."
   },
   {
    "id": "gram-schmidt",
@@ -24,7 +25,8 @@
    "exams": [
     "E02"
    ],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "לנרמל לפי המכפלה הפנימית של השאלה, לא לפי האינטגרל הרגיל."
   },
   {
    "id": "proj",
@@ -45,7 +47,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "להשתמש בנוסחת ההיטל על בסיס שאינו אורתוגונלי, או לשכוח את גורם הנורמה (1/π מול 1)."
   },
   {
    "id": "orth-sys",
@@ -62,7 +65,8 @@
     "E09",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "אי־שוויון בסל תמיד נכון. שוויון פרסבל דורש מערכת סגורה."
   },
   {
    "id": "rl",
@@ -78,7 +82,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "להחיל את הלמה על ביטוי שהממוצע שלו אינו אפס, כמו sin² nx."
   },
   {
    "id": "fs-compute",
@@ -99,7 +104,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "אינדקס שמאפס מכנה (כמו n=1) דורש חישוב נפרד."
   },
   {
    "id": "fs-parseval",
@@ -116,7 +122,8 @@
     "E10",
     "E11"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "הקבוע תורם a₀²/2 כשהטור כתוב עם a₀/2, ו־a₀² כשהוא כתוב עם a₀/√2."
   },
   {
    "id": "fs-coef",
@@ -129,7 +136,8 @@
     "E04",
     "E08"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "תנאי הממשיות הוא על הזוג cₙ ו־c₋ₙ, לא על כל מקדם לבדו."
   },
   {
    "id": "fs-sums",
@@ -151,7 +159,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "להציב את ערך הפונקציה בנקודת קפיצה במקום ממוצע הגבולות, ולשכוח את התפר ב־±π."
   },
   {
    "id": "dirichlet-kernel",
@@ -160,7 +169,8 @@
    "archetype": "C",
    "exam_count": 0,
    "exams": [],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "הנרמול: הגרעין בקורס הוא סכום האקספוננטים, בלי חצי."
   },
   {
    "id": "fs-termwise",
@@ -180,7 +190,8 @@
     "E10",
     "E11"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "גזירה איבר־איבר בלי לבדוק ש־f(−π)=f(π). אינטגרציה תמיד מותרת."
   },
   {
    "id": "fs-uniform",
@@ -195,7 +206,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "לבדוק רציפות רק בפנים ולשכוח את התפר."
   },
   {
    "id": "fs-smooth",
@@ -206,7 +218,8 @@
    "exams": [
     "E09"
    ],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "מ־n^(−p) מקבלים Cᵏ רק כאשר p>k+1."
   },
   {
    "id": "fs-ode",
@@ -217,7 +230,8 @@
    "exams": [
     "E06"
    ],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "להציב טור במשוואה בלי להצדיק את הגזירה."
   },
   {
    "id": "circ-conv",
@@ -226,7 +240,8 @@
    "archetype": "C",
    "exam_count": 0,
    "exams": [],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "הגורם 2π במכפלת המקדמים."
   },
   {
    "id": "sincos",
@@ -240,7 +255,8 @@
     "E10",
     "E12"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "טור סינוסים מתאפס בקצוות גם כשהפונקציה לא."
   },
   {
    "id": "gen-interval",
@@ -249,7 +265,8 @@
    "archetype": "B",
    "exam_count": 0,
    "exams": [],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "המחזור הוא אורך הקטע, ולא 2π."
   },
   {
    "id": "ft-compute",
@@ -269,7 +286,8 @@
     "E09",
     "E10"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "הגורם 1/2π בהתמרה הישרה."
   },
   {
    "id": "ft-ops",
@@ -288,7 +306,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "סימן הפאזה בהזזה, והחלוקה ב־a גם בתוך הפאזה."
   },
   {
    "id": "ft-deriv",
@@ -302,7 +321,8 @@
     "E06",
     "E07"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "הגורם iⁿ בכפל ב־xⁿ."
   },
   {
    "id": "ft-sym",
@@ -315,7 +335,8 @@
     "E03",
     "E06"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "התמרה ממשית ואי־זוגית פירושה פונקציה מדומה, לא ממשית."
   },
   {
    "id": "ft-inversion",
@@ -331,7 +352,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "medium"
+   "frequency": "medium",
+   "trap": "אין קבוע בהיפוך. בנקודת קפיצה מתקבל ממוצע."
   },
   {
    "id": "ft-plancherel",
@@ -351,7 +373,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "הגורם 2π, וחצי כשהאינטגרל רק על (0,∞)."
   },
   {
    "id": "ft-conv",
@@ -372,7 +395,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "הגורם 2π, וגבולות האינטגרל כשהתומכים סופיים."
   },
   {
    "id": "int-eq",
@@ -389,7 +413,8 @@
     "E11",
     "E12"
    ],
-   "frequency": "high"
+   "frequency": "high",
+   "trap": "בשורש של ההתמרה: בחירת הסימן לפי הנתון, וחלוקה ב־√2π."
   },
   {
    "id": "ft-smooth",
@@ -398,7 +423,8 @@
    "archetype": "E",
    "exam_count": 0,
    "exams": [],
-   "frequency": "low"
+   "frequency": "low",
+   "trap": "הכיוון: דעיכה בתדר נותנת חלקות בזמן."
   }
  ],
  "archetypes": [

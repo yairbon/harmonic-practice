@@ -48,3 +48,14 @@ export async function loadPack(){
   try{const r=await fetch('data/questions.json');if(r.ok){const p=await r.json();if(validPack(p)) return p}}catch{}
   return null;
 }
+
+/** Encrypted pack: 12-byte IV + AES-GCM of the gzipped JSON. The 256-bit key travels only in the personal link. */
+export async function unlockPack(key){
+  const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const r=await fetch('data/pack.bin');if(!r.ok) throw Error('missing');
+  const d=new Uint8Array(await r.arrayBuffer()),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12));
+  const p=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  if(!validPack(p)) throw Error('format');
+  await savePack(p);return p;
+}

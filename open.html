@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>טעינת השאלות</title>
+<style>body{font:18px/1.6 system-ui;background:#12303f;color:#eaf3f7;padding:24px}</style></head>
+<body><p id="m">מכין את האפליקציה וטוען את השאלות.</p>
+<script>
+// Clears any older offline copy first, so the personal link always opens the current version.
+(async()=>{
+  const k=location.hash.slice(1);history.replaceState(null,'','open.html');
+  try{
+    for(const r of await navigator.serviceWorker?.getRegistrations()??[]) if(r.scope===new URL('./',location).href) await r.unregister();
+    for(const c of await caches.keys()) if(c.startsWith('harmonic-')) await caches.delete(c);
+    await Promise.all(['./','index.html','css/app.css','data/topics.json','sw.js',...['app','store','filter','math','labs','plot','signals','sheet'].map(f=>`js/${f}.js`)].map(f=>fetch(f,{cache:'reload'})));
+    location.replace('./#/unlock/'+k);
+  }catch{document.getElementById('m').textContent='אין חיבור לרשת. התחברו ופתחו שוב את הקישור.'}
+})();
+</script></body></html>

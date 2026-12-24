@@ -19,26 +19,39 @@ const plural=(n,one,many)=>n===1?one:`${n} ${many}`;
 const start=(ids,title)=>{if(!ids.length)return;session={ids,title};keep();location.hash='#/q/'+ids[0]};
 
 /* ---------- home ---------- */
+const dayPick=a=>a[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%a.length];
+const side=a=>a==='D'||a==='E'?'fr':'tm';
 function home(sel){
+  view.className='wide home';
   const due=S.dueErrors().filter(([id])=>byId[id]).map(([id])=>id),P=S.state().progress,hy=applyFilter(qs,{...emptyFilter(),high:true}),left=hy.filter(q=>!P[q.id]);
-  const T=[...topics.topics],c=TD[sel]||T.reduce((a,b)=>b.exam_count>a.exam_count?b:a),n=qs.filter(q=>q.topics.includes(c.id)).length;
-  view.innerHTML=`<h1>מה באמת חוזר בבחינה</h1>
-  <div class="big" id="spec">${T.map(t=>`<button data-t="${t.id}" aria-pressed="${t===c}" aria-label="${esc(t.name)}, ${t.exam_count} מתוך 12"><i style="height:${t.exam_count/12*100}%"></i></button>`).join('')}</div>
-  <div class="bigax" dir="ltr"><span>שבוע 1</span><span dir="rtl">כל קו הוא נושא, הגובה הוא מספר הבחינות מתוך 12</span><span>שבוע 13</span></div>
-  <div class="card row sp"><div><h2>${esc(c.name)}</h2><div class="meta">${badge(c)}<span>שבוע ${c.week}</span></div></div><button class="btn" data-go="topic" data-t="${c.id}" ${n?'':'disabled'}>${n?plural(n,'שאלה אחת','שאלות'):'אין שאלות'}</button></div>
-  ${qs.length?`<section><h2>להמשיך מכאן</h2>
-   ${due.length?`<div class="card row sp"><div><b>${plural(due.length,'טעות אחת לחזרה היום','טעויות לחזרה היום')}</b><div class="mute">שאלות שסימנת כטעות וזמן החזרה שלהן הגיע.</div></div><button class="btn main" data-go="due">חזרה עכשיו</button></div>`:''}
-   <div class="card row sp"><div><b>${left.length?`נשארו ${plural(left.length,'שאלה אחת','שאלות')} בשכיחות גבוהה`:'סיימת את כל השאלות בשכיחות גבוהה'}</b><div class="mute">תורגלו ${Object.keys(P).filter(i=>byId[i]).length} מתוך ${qs.length} שאלות במאגר.</div></div><button class="btn ${due.length?'':'main'}" data-go="high">${left.length?'תרגול ממוקד':'סיבוב נוסף'}</button></div></section>`
-   :`<section>${noPack()}</section>`}
-  <section class="row"><a class="btn text" href="#/settings">גיבוי, מאגר והגדרות</a></section>`;
-  view.onclick=e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.go==='due')start(due,'חזרה על טעויות');
-    else if(b.dataset.go==='high')start((left.length?left:hy).map(q=>q.id),'שכיחות גבוהה');
-    else if(b.dataset.go==='topic')start(applyFilter(qs,{...emptyFilter(),topics:[b.dataset.t]}).map(q=>q.id),TD[b.dataset.t].name);
-    else if(b.dataset.t)home(b.dataset.t);
+  const T=topics.topics,c=TD[sel]||T.reduce((a,b)=>b.exam_count>a.exam_count?b:a),n=qs.filter(q=>q.topics.includes(c.id)).length,has=qs.length>0;
+  const q=has&&dayPick(left.length?left:hy),done=qs.filter(q=>P[q.id]).length;
+  const traps=T.filter(t=>t.frequency==='high'&&t.id!==c.id).sort((a,b)=>b.exam_count-a.exam_count),d0=Math.floor(Date.now()/864e5)%traps.length,three=[0,1,2].map(k=>traps[(d0+k*3)%traps.length]);
+  view.innerHTML=`<section class="hero"><h1>מה באמת חוזר בבחינה</h1>
+   <div class="plot"><div class="big" id="spec">${T.map(t=>`<button data-t="${t.id}" aria-pressed="${t===c}" aria-label="${esc(t.name)}, ${t.exam_count} מתוך 12"><i style="height:${t.exam_count/12*100}%"></i></button>`).join('')}</div></div>
+   <div class="bigax"><span dir="rtl">שבוע 1</span><span dir="rtl">כל קו הוא נושא. הגובה: בכמה מ־12 הבחינות הופיע</span><span dir="rtl">שבוע 13</span></div>
+   <div class="pick"><div><h2>${esc(c.name)}</h2><p><b>${c.exam_count} מתוך 12 בחינות</b>, שבוע ${c.week}</p><p>המלכודת: ${esc(c.trap)}</p></div>${has?`<button class="btn" data-go="topic" data-t="${c.id}" ${n?'':'disabled'}>${n?`תרגול ${plural(n,'שאלה אחת','שאלות')}`:'אין שאלות'}</button>`:''}</div></section>
+  <div class="cols"><div>
+  ${has?`${due.length?`<section class="panel bad"><h2>${plural(due.length,'טעות אחת מחכה לחזרה','טעויות מחכות לחזרה')}</h2><p>הזמן שנקבע להן הגיע. חזרה קצרה עכשיו תקבע את הנקודה.</p><button class="btn main" data-go="due">חזרה עכשיו</button></section>`:''}
+   <section class="panel ${side(q.exam_archetype)}"><div class="bar"><h2>השאלה של היום</h2>${badge(TD[q.topic])}</div><h3>${rich(q.title)}</h3><p class="mute">${esc(q.source.label)}</p><div class="peek box">${rich(q.body)}</div><div class="row"><button class="btn main" data-go="one" data-id="${q.id}">לפתור עכשיו</button><button class="btn" data-go="high">${left.length?`כל השכיחות (${left.length})`:'סיבוב נוסף'}</button></div></section>
+   <section class="panel"><div class="bar"><h2>ההתקדמות שלך</h2><b>${done} מתוך ${qs.length}</b></div>
+   ${topics.archetypes.map(a=>{const l=qs.filter(q=>q.exam_archetype===a.id),g=l.filter(q=>P[q.id]?.last==='good').length,m=l.filter(q=>P[q.id]&&P[q.id].last!=='good').length;return `<button class="prog ${side(a.id)}" data-go="arch" data-id="${a.id}"><span>${esc(a.name.split(':')[0])}</span><span class="n">${g+m}/${l.length}</span><span class="track"><i style="width:${g/l.length*100}%"></i><i class="half" style="width:${m/l.length*100}%"></i></span></button>`}).join('')}
+   <p class="mute">מלא: נפתרה נכון. בהיר: כדאי לחזור אליה.</p></section>`:`${noPack()}`}
+  </div><div>
+   <section class="panel"><h2>מעבדות</h2><div class="tiles">${LABS.map(tile).join('')}</div></section>
+   <section class="panel"><h2>מלכודות שעולות נקודות</h2>${three.map(t=>`<button class="trap" data-t="${t.id}"><b>${esc(t.name)}</b> ${spec(t)}<span>${esc(t.trap)}</span></button>`).join('')}</section>
+   <a class="btn text" href="#/settings">גיבוי, מאגר והגדרות</a></div></div>`;
+  view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.go;
+    if(g==='due')start(due,'חזרה על טעויות');
+    else if(g==='high')start((left.length?left:hy).map(q=>q.id),'שכיחות גבוהה');
+    else if(g==='one')start([b.dataset.id,...left.map(q=>q.id).filter(i=>i!==b.dataset.id)],'שכיחות גבוהה');
+    else if(g==='arch'){F={...emptyFilter(),arch:[b.dataset.id]};keep();location.hash='#/practice'}
+    else if(g==='topic')start(applyFilter(qs,{...emptyFilter(),topics:[b.dataset.t]}).map(q=>q.id),TD[b.dataset.t].name);
+    else if(b.dataset.t){home(b.dataset.t);fitMath(view);if(b.matches('.trap'))scrollTo(0,0);else view.querySelector(`#spec [data-t="${b.dataset.t}"]`).focus({preventScroll:true})}
     else if(b.dataset.a)act(b.dataset.a)};
 }
-const noPack=()=>`<div class="card"><h2>עוד אין מאגר שאלות במכשיר</h2><p>שאלות הקורס נשמרות בקובץ נפרד ולא באתר עצמו. טענו פעם אחת את <b dir="ltr">questions.json</b>, והוא יישאר זמין גם בלי רשת.</p><button class="btn main" data-a="pack">טעינת מאגר השאלות</button></div>`;
+const tile=l=>`<a class="tile" href="#/labs/${l.id}"><svg viewBox="0 0 96 64" aria-hidden="true">${l.ico}</svg><b>${l.name}</b></a>`;
+const noPack=()=>`<section class="panel tm"><h2>השאלות עוד לא נטענו למכשיר הזה</h2><p>156 שאלות מהבחינות, מהמאגר האמריקאי ומהחוברת. טוענים פעם אחת, והן נשארות זמינות גם בלי רשת.</p><label for="lk"><b>הדבקת הקישור האישי</b></label><div class="row" style="margin:6px 0 12px"><input type="text" id="lk" dir="ltr" autocomplete="off" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">טעינה</button></div><button class="btn" data-a="pack">טעינה מקובץ questions.json</button></section>`;
 
 /* ---------- practice ---------- */
 function practice(){
@@ -56,10 +69,10 @@ function practice(){
    </div><div id="list"></div></div><div class="go" id="go"></div>`;
   let shown=30;const list=()=>{const r=applyFilter(qs,F,S.state()),P=S.state().progress;
     $('#list').innerHTML=`<h2 aria-live="polite">${r.length?plural(r.length,'שאלה אחת מתאימה','שאלות מתאימות'):'אין שאלה שמתאימה לכל הסינונים'}</h2>${r.length?'':'<p>הסירו אחד מהסינונים, למשל השבוע או המקור.</p>'}
-     ${r.slice(0,shown).map(q=>`<a class="q ${P[q.id]?.last==='good'?'done':''}" href="#/q/${q.id}" data-id="${q.id}"><h3>${rich(q.title)}</h3><div class="meta"><span>${esc(q.source.label)}</span><span>שבוע ${q.week}</span>${badge(TD[q.topic])}</div></a>`).join('')}
+     ${r.slice(0,shown).map(q=>`<a class="q ${side(q.exam_archetype)} ${P[q.id]?.last==='good'?'done':''}" href="#/q/${q.id}" data-id="${q.id}"><h3>${rich(q.title)}</h3><div class="meta"><span>${esc(q.source.label)}</span><span>שבוע ${q.week}</span>${badge(TD[q.topic])}</div><div class="peek box">${rich(q.body)}</div></a>`).join('')}
      ${r.length>shown?'<button class="btn" data-more>עוד שאלות</button>':''}`;
-    $('#go').innerHTML=`<button class="btn main" data-start ${r.length?'':'disabled'}>${r.length?`התחלת תרגול (${r.length})`:'אין שאלות מתאימות'}</button><button class="btn" data-shuf ${r.length>1?'':'disabled'}>סדר אקראי</button><button class="btn" data-clear>ניקוי</button>`;
-    list.r=r};
+    $('#go').innerHTML=`<button class="btn main" data-start ${r.length?'':'disabled'}>${r.length?`תרגול (${r.length})`:'אין שאלות מתאימות'}</button><button class="btn" data-shuf ${r.length>1?'':'disabled'}>סדר אקראי</button><button class="btn" data-clear>ניקוי</button>`;
+    list.r=r;fitMath($('#list'))};
   list();
   $('#txt').oninput=e=>{F.text=e.target.value;keep();list()};
   view.onclick=e=>{const b=e.target.closest('button,a.q');if(!b)return;const {f,v}=b.dataset;
@@ -86,9 +99,10 @@ function question(id){
   const say=(k,o)=>A[k]===null?'':`<div class="say box ${A[k]===o.answer?'ok':'bad'}"><b>${A[k]===o.answer?'נכון.':'לא זה.'}</b> ${rich(o.explanation)}</div>`;
   const s1=A.first!==null,s2=A.trap!==null,all=A.steps>=q.solution.length,done=q.mc?A.mc!==null:A.steps>0&&all;
   view.innerHTML=`<div class="row sp"><span class="mute">${at>=0?`${esc(session.title)}, ${at+1} מתוך ${session.ids.length}`:''}</span><a class="btn text" href="#/practice">לכל השאלות</a></div>
-  <h1>${rich(q.title)}</h1>
+  <section class="qhead ${side(q.exam_archetype)}"><h1>${rich(q.title)}</h1>
   <div class="meta" style="margin-top:8px"><b>${esc(q.source.label)}</b><span>שבוע ${q.week}</span><span>${esc(topics.archetypes.find(a=>a.id===q.exam_archetype).name)}</span></div>
   <div class="meta" style="margin-top:4px">${badge(TD[q.topic])}<span>${esc(q.frequency_note)}</span></div>
+  <ol class="steps">${[['הכלי הפותח',s1],['המלכודת',s2],['פתרון',done]].map(([t,d],i,l)=>`<li class="${d?'done':!i||l[i-1][1]?'now':''}">${t}</li>`).join('')}</ol></section>
   <div class="card box">${rich(q.body)}${q.mc&&!s2?`<div class="mute" style="margin-top:10px">${q.mc.options.map((o,i)=>`<div class="box"><b>${HEB[i]}.</b> ${rich(o)}</div>`).join('')}</div>`:''}</div>
   <section class="stage ${s1?'':'live'}"><h2>הכלי הפותח</h2><p>${rich(q.first_step.question)}</p>${quiz('first',q.first_step)}${say('first',q.first_step)}</section>
   ${s1?`<section class="stage ${s2?'':'live'}"><h2>המלכודת</h2><p>${rich(q.trap.question)}</p>${quiz('trap',q.trap)}${say('trap',q.trap)}</section>`:''}
@@ -113,7 +127,7 @@ function question(id){
 
 /* ---------- labs ---------- */
 function labs(){
-  view.innerHTML=`<h1>מעבדות</h1><p>נחשו קודם, ורק אז הזיזו. כל מעבדה קשורה לשאלות שהופיעו בבחינות.</p>${LABS.map(l=>`<a class="card labcard" href="#/labs/${l.id}"><svg viewBox="0 0 96 64" aria-hidden="true">${l.ico}</svg><div><h2>${l.name}</h2><p class="mute">${l.desc}</p>${l.freq?badge(TD[l.freq]):'<span class="mute">העשרה</span>'}</div></a>`).join('')}`;view.onclick=null;
+  view.innerHTML=`<h1>מעבדות</h1><p>נחשו קודם, ורק אז הזיזו. כל מעבדה קשורה לשאלות שהופיעו בבחינות.</p><div class="labgrid">${LABS.map(l=>`<a class="card labcard" href="#/labs/${l.id}"><svg viewBox="0 0 96 64" aria-hidden="true">${l.ico}</svg><div><h2>${l.name}</h2><p class="mute">${l.desc}</p>${l.freq?badge(TD[l.freq]):'<span class="mute">העשרה</span>'}</div></a>`).join('')}</div>`;view.className='wide';view.onclick=null;
 }
 function lab(id){
   const l=LABS.find(x=>x.id===id);if(!l)return labs();view.className='wide';
@@ -136,7 +150,7 @@ function errors(){
 }
 
 function sheet(){
-  view.innerHTML=`<h1>נוסחאות ומוסכמות</h1><p class="mute">לפי דף הנוסחאות של הקורס. בספרים אחרים הקבועים יושבים במקום אחר.</p>${SHEET.map(([h,rows,w])=>`<section><h2>${h}</h2><table>${rows.map(([a,b])=>`<tr><td style="width:26%">${rich(a)}</td><td style="max-width:0" class="box">${rich(b)}</td></tr>`).join('')}</table>${w?`<div class="note box">${rich(w)}</div>`:''}</section>`).join('')}`;view.onclick=null;
+  view.className='wide';view.innerHTML=`<h1>נוסחאות ומוסכמות</h1><p class="mute">לפי דף הנוסחאות של הקורס. בספרים אחרים הקבועים יושבים במקום אחר.</p><div class="sheet">${SHEET.map(([h,rows,w])=>`<section class="panel"><h2>${h}</h2><table>${rows.map(([a,b])=>`<tr><td style="width:26%">${rich(a)}</td><td style="max-width:0" class="box">${rich(b)}</td></tr>`).join('')}</table>${w?`<div class="note box">${rich(w)}</div>`:''}</section>`).join('')}</div>`;view.onclick=null;
 }
 function settings(){
   const t=S.state().settings.theme;
@@ -150,7 +164,11 @@ function settings(){
 }
 
 /* ---------- actions ---------- */
+async function unlock(k){
+  try{const p=await S.unlockPack(k);use(p);toast(`נטענו ${p.questions.length} שאלות`);return true}catch{toast('הקישור לא תקין, או שאין חיבור לרשת');return false}
+}
 async function act(a){
+  if(a==='link'){const k=$('#lk').value.trim().split(/[\/#]/).pop();if(k&&await unlock(k)){route();due()}return}
   if(a==='pack'||a==='import'){const i=$('#file');i.value='';i.onchange=async()=>{try{const f=i.files[0];if(!f)return;const d=JSON.parse(await f.text());
       if(d.kind==='harmonic-question-pack'){if(!S.validPack(d))throw 0;await S.savePack(d);use(d);toast(`נטענו ${d.questions.length} שאלות`)}
       else if(d.kind==='harmonic-progress')toast(`עודכנו ${S.importData(d)} רשומות`);else throw 0;
@@ -165,7 +183,9 @@ const use=p=>{qs=p?.questions||[];byId=Object.fromEntries(qs.map(q=>[q.id,q]))};
 const due=()=>{const n=S.dueErrors().filter(([i])=>byId[i]).length,b=$('#due');b.hidden=!n;b.textContent=n};
 const theme=()=>{const t=S.state().settings.theme;t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t;refreshLab()};
 function route(){
-  const [,a='',b]=location.hash.split('/');view.className='';view.onclick=view.onchange=null;closeLab();if(a!=='q')live=null;
+  const [,a='',b]=location.hash.split('/');
+  if(a==='unlock'){history.replaceState(null,'','#/');view.innerHTML='<h1>טוען את השאלות</h1>';unlock(b||'').then(()=>{route();due()});return}
+ view.className='';view.onclick=view.onchange=null;closeLab();if(a!=='q')live=null;
   ({'':home,practice,q:()=>question(b),labs:()=>b?lab(b):labs(),errors,sheet,settings}[a]||home)();
   fitMath(view);const tab={q:'practice',settings:''}[a]??a;
   for(const l of document.querySelectorAll('#nav a'))l.getAttribute('href')==='#/'+tab?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current');
@@ -175,4 +195,5 @@ let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{fitMat
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refreshLab);
 topics=await (await fetch('data/topics.json')).json();TD=Object.fromEntries(topics.topics.map(t=>[t.id,t]));
 theme();use(await S.loadPack());route();due();document.fonts?.ready.then(()=>{fitMath(view);refreshLab()});
+if(navigator.serviceWorker?.controller){let once;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!once&&!live){once=1;location.reload()}})}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
