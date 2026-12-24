@@ -295,7 +295,7 @@ let last={t:0};addEventListener('click',e=>{const now=Date.now(),b=e.target.clos
   if(b?.matches('a[href^="#/q/"]')&&!b.closest('.go,.move')){renew(b.hash.slice(4));keepTries()}},true);
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{fitMath(view);refreshLab()},120)});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refreshLab);
-const ctx={view,badge,spec,side,noPack,act:a=>act(a),due:()=>due(),/** Carry a drill answer into the full question, so it is not asked again. */
+const ctx={view,start,badge,spec,side,noPack,act:a=>act(a),due:()=>due(),/** Carry a drill answer into the full question, so it is not asked again. */
   seed(id,k,a){const q=byId[id],A=tries[id]={...structuredClone(NEW),id},o=k==='first'?q.first_step:q.trap;A[k]=o.answer;if(a!==o.answer){A.tried[k]=[a];A.shown[k]=1}keepTries()},topic:t=>start(applyFilter(qs,{...emptyFilter(),topics:[t]}).map(q=>q.id),TD[t].name),get qs(){return qs},get byId(){return byId},get TD(){return TD},get topics(){return topics},get G(){return G}};
 [topics,G]=await Promise.all(['topics','guides'].map(async f=>(await fetch(`data/${f}.json`)).json()));TD=Object.assign(Object.create(null),Object.fromEntries(topics.topics.map(t=>[t.id,t])));
 theme();use(await S.loadPack());route();due();
