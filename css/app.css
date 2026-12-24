@@ -52,7 +52,8 @@ section+section{margin-top:28px}
 .big{direction:ltr;display:flex;align-items:flex-end;gap:2px;height:148px;border-bottom:2px solid var(--ink);margin-top:14px}
 .big button{flex:1;height:100%;min-width:0;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
 .big i{width:min(8px,70%);border-radius:4px 4px 0 0;background:var(--freq);opacity:.55;min-height:3px}
-.big button[aria-pressed=true] i,.big button:hover i{opacity:1}
+.big button[aria-pressed=true] i{opacity:1}
+@media(hover:hover){.big button:hover i{opacity:1}}
 .bigax{direction:ltr;display:flex;justify-content:space-between;font-size:.875rem;color:var(--mute);padding-top:4px}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.9rem;color:var(--mute)}
 .freq{display:inline-flex;gap:8px;align-items:center;color:var(--ink);font-weight:600}

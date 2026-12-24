@@ -267,7 +267,10 @@ function route(){
 // Back returns to the place that was left; a tap on a link opens at the top.
 history.scrollRestoration='manual';const pos={};let here=location.hash,tapped=0;
 addEventListener('scroll',()=>{pos[here]=scrollY},{passive:true});
-addEventListener('hashchange',()=>{const back=Date.now()-tapped>700;here=location.hash;const y=back?pos[here]||0:0;route();scrollTo(0,y);view.focus({preventScroll:true})});
+addEventListener('hashchange',()=>{const back=Date.now()-tapped>700,h=$('#help');
+  // Where the browser does not close a dialog on Back by itself, Back closes it and the page underneath stays.
+  if(h.open){h.close();history.forward();return}
+  here=location.hash;const y=back?pos[here]||0:0;route();scrollTo(0,y);view.focus({preventScroll:true})});
 // The second tap of a double tap must not land on whatever the first one has just drawn, or confirm a deletion.
 let last={t:0};addEventListener('click',e=>{const now=Date.now(),b=e.target.closest?.('button,a');tapped=now;
   if(b&&e.clientX&&now-last.t<350&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<12&&(b!==last.b||b.dataset.sure)&&!b.closest('#lab')){e.preventDefault();e.stopPropagation();return}
