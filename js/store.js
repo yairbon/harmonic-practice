@@ -3,6 +3,8 @@ const KEY='harmonic.v1', DAY=864e5, GAPS=[1,3,7,16];
 const fresh=()=>({errors:{},progress:{},steps:{},exams:{},cards:{},settings:{theme:'auto'}});
 let S=fresh();
 try{S={...fresh(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+// Another open tab may have saved in the meantime; take its version instead of overwriting it.
+globalThis.addEventListener?.('storage',e=>{if(e.key===KEY&&e.newValue)try{S={...fresh(),...JSON.parse(e.newValue)}}catch{}});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 export const state=()=>S;
 export const setSetting=(k,v)=>{S.settings[k]=v;save()};
@@ -22,7 +24,8 @@ export function grade(id,g){
 }
 /** First attempt of each stage, for the weakness map. A later attempt on another day replaces it. */
 export function recordStep(id,k,good){S.steps[id]={...S.steps[id],[k]:good?1:0,updatedAt:Date.now()};save()}
-export function saveExam(id,score,of){const b=S.exams[id];S.exams[id]={score,of,best:Math.max(score,b?.best||0),n:(b?.n||0)+1,updatedAt:Date.now()};save()}
+/** best is given when the score of the same attempt is corrected. */
+export function saveExam(id,score,of,best){const b=S.exams[id];S.exams[id]={score,of,best:Math.max(score,best??b?.best??0),n:(b?.n||0)+(best==null||!b?1:0),updatedAt:Date.now()};save()}
 export function card(id,known){const b=S.cards[id]?.box||0;S.cards[id]={box:known?Math.min(4,b+1):0,updatedAt:Date.now()};save()}
 /** Share of right first attempts per topic, weighted by how often the topic is examined. */
 export function weakness(qs,topics){
@@ -38,8 +41,9 @@ export function importData(d){
   if(d?.kind!=='harmonic-progress'||d.version!==1||typeof d.errors!=='object'||typeof d.progress!=='object') throw Error('format');
   let n=0;
   for(const k of ['errors','progress','steps','exams','cards']) for(const [id,v] of Object.entries(d[k]||{})){
-    if(!/^[A-Za-z0-9-]{1,24}$/.test(id)||typeof v!=='object'||!v||!Number.isFinite(v.updatedAt)) continue;
+    if(!(k==='cards'?/^[A-Za-z0-9:_-]{1,60}$/:/^[A-Za-z0-9-]{1,24}$/).test(id)||id==='__proto__'||id==='constructor'||typeof v!=='object'||!v||!Number.isFinite(v.updatedAt)) continue;
     if(k==='errors'&&!(Array.isArray(v.kinds)&&Number.isFinite(v.due)&&['open','resolved','removed'].includes(v.status))) continue;
+    if(k!=='errors'&&Object.entries(v).some(([a,x])=>a==='last'?!['good','partial','bad'].includes(x):!Number.isFinite(x))) continue;
     if(!S[k][id]||v.updatedAt>S[k][id].updatedAt){S[k][id]=k==='errors'?{...v,kinds:v.kinds.map(String),note:String(v.note||'')}:v;n++}
   }
   save();return n;
@@ -68,5 +72,6 @@ export async function unlockPack(key){
   const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12));
   const p=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   if(!validPack(p)) throw Error('format');
+  navigator.storage?.persist?.().catch(()=>{});
   await savePack(p);await tx('readwrite',s=>s.put(key,'key'));return p;
 }

@@ -49,9 +49,9 @@ export function drill(c){
     const x=D.l[D.i];if(!x)return end(c);c.view.innerHTML=bar()+thmItem(c,x);for(const t of c.view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);
   }else{
     const q=c.byId[D.l[D.i]];if(!q)return end(c);const o=D.k==='tool'?q.first_step:q.trap;
-    c.view.innerHTML=`${bar()}<section class="panel ${c.side(q.exam_archetype)}"><h2>${rich(q.title)}</h2><p class="mute">${esc(q.source.label)}</p><div class="box">${rich(q.body)}</div></section>
-    <section class="stage live"><h2>${rich(o.question)}</h2>${o.options.map((t,i)=>`<button class="opt ${D.a==null?'':i===o.answer?'ok':i===D.a?'no':''}" data-o="${i}" ${D.a==null?'':'disabled'}><span class="k">${HEB[i]}</span><span>${rich(t)}</span></button>${D.a!=null&&i===D.a&&i!==o.answer&&o.why?`<div class="why no box"><b>למה לא:</b> ${rich(o.why[i])}</div>`:''}`).join('')}
-    ${D.a==null?'':`<div class="say box ${D.a===o.answer?'ok':'bad'}"><b>${D.a===o.answer?'נכון.':'הכיוון הנכון מסומן בירוק.'}</b> ${rich(o.explanation)}</div><div class="row"><button class="btn main" data-next>הבאה</button><a class="btn text" href="#/q/${q.id}">לשאלה המלאה</a></div>`}</section>`;
+    c.view.innerHTML=`${bar()}<section class="panel ${c.side(q.exam_archetype)}"><h2>${rich(q.title)}</h2><p class="mute">${esc(q.source.label)}</p><div class="box">${rich(q.body)}${q.mc?`<div class="mute gap">${q.mc.options.map((t,i)=>`<div class="box">(${i+1}) ${rich(t)}</div>`).join('')}</div>`:''}</div></section>
+    <section class="stage live"><p class="mute">${D.k==='tool'?'הכלי הפותח':'המלכודת'}</p><h2>${rich(o.question)}</h2>${o.options.map((t,i)=>`<button class="opt ${D.a==null?'':i===o.answer?'ok':i===D.a?'no':''}" data-o="${i}" ${D.a==null?'':'disabled'}><span class="k">${HEB[i]}</span><span>${rich(t)}</span></button>${D.a!=null&&i===D.a&&i!==o.answer&&o.why?`<div class="why no box"><b>למה לא:</b> ${rich(o.why[i])}</div>`:''}`).join('')}
+    ${D.a==null?'':`<div class="say box ${D.a===o.answer?'ok':'bad'}">${D.a===o.answer?`<b>נכון.</b> ${rich(o.explanation)}`:`<b>התשובה: ${HEB[o.answer]}.</b> ${rich(o.options[o.answer])}<div class="gap">${rich(o.explanation)}</div>`}</div><div class="row"><button class="btn main" data-next>הבאה</button><button class="btn text" data-full>לפתור את כל השאלה</button></div>`}</section>`;
   }
   c.view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
     if(d.d){const P=S.state();
@@ -64,8 +64,9 @@ export function drill(c){
     else if(d.kn){S.card(D.l[D.i].id,+d.kn);D.ok+=+d.kn;D.open=0;D.i++}
     else if(d.o){D.a=+d.o;const q=c.byId[D.l[D.i]],k=D.k==='tool'?'first':'trap',ok=D.a===(k==='first'?q.first_step:q.trap).answer;D.ok+=ok;S.recordStep(q.id,k,ok);if(!ok)S.logError(q.id,k)}
     else if('next' in d){D.a=null;D.p=null;D.fin=0;D.i++}
+    else if('full' in d){const id=D.l[D.i];c.seed(id,D.k==='tool'?'first':'trap',D.a);location.hash='#/q/'+id;return}
     else if('stop' in d)D=null;else return;
-    const y=scrollY;drill(c);fitMath(c.view);scrollTo(0,d.o||d.c!=null||d.u!=null||'done' in d?y:0);c.due()};
+    const y=scrollY;drill(c);fitMath(c.view);scrollTo(0,d.o||d.c!=null||d.u!=null||'done' in d?y:0);c.due();if(d.o||d.u!=null||'done' in d)for(const s of ['[data-next]','.say'])c.view.querySelector(s)?.scrollIntoView({block:'nearest'})};
 }
 /** Weak cards first; a frequent topic pulls its theorem forward. At most four of ten ask for the conditions. */
 function thmPick(c,B){
@@ -84,7 +85,9 @@ const bar=()=>`<div class="row sp"><span class="mute">${D.i+1} מתוך ${D.l.le
 function end(c){const {ok,l}=D;D=null;c.view.innerHTML=`<h1>${ok} מתוך ${l.length}</h1><section class="panel"><p>${ok===l.length?'הכול נכון.':'מה שלא יצא נשמר, ויחזור ראשון בפעם הבאה.'}</p><div class="row"><a class="btn main" href="#/drill" data-again>עוד סבב</a><a class="btn" href="#/">לדף הבית</a></div></section>`;c.view.onclick=e=>{if(e.target.closest('[data-again]')){e.preventDefault();drill(c);scrollTo(0,0)}}}
 
 /* ---------- exam simulation ---------- */
-const XK='harmonic.exam';let X=null;try{X=JSON.parse(localStorage.getItem(XK))}catch{}
+const XK='harmonic.exam';let X=null;const readX=()=>{try{X=JSON.parse(localStorage.getItem(XK));if(!X?.id||!X.mc||!X.pt)X=null}catch{X=null}};readX();
+globalThis.addEventListener?.('storage',e=>{if(e.key===XK)readX()});
+export const reset=()=>{D=X=null;keepX()};
 const keepX=()=>{try{X?localStorage.setItem(XK,JSON.stringify(X)):localStorage.removeItem(XK)}catch{}};
 let tick;export const stopTick=()=>clearInterval(tick);
 /** Questions of one exam in order. A question that returned from another exam comes with the wording, points and solution it had there. */
@@ -114,7 +117,10 @@ export function exam(c,id){
   stopTick();clock();if(!X.done)tick=setInterval(clock,1000);
   view.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;let top=false;
     if(d.i)X.mc[d.r]=+d.i;
-    else if(d.p!=null){X.pt[d.r]=+d.p;X.op=null;if(l.every(([r,q])=>q.mc||X.pt[r]!=null)){const s=l.reduce((a,x)=>a+pts(x),0);S.saveExam(id,s,sum);for(const x of l){const q=x[1],k=pts(x)/pt(...x),g=k===1?'good':k>=.5?'partial':'bad';if(g!=='good')S.logError(q.id,'solve');S.grade(q.id,g);S.recordStep(q.id,'solve',k===1)}c.due()}}
+    else if(d.p!=null){X.pt[d.r]=+d.p;X.op=null;if(l.every(([r,q])=>q.mc||X.pt[r]!=null)){const s=l.reduce((a,x)=>a+pts(x),0);
+      // Changing a score later corrects this attempt; it is not a new one.
+      if(!X.log){X.log={};X.best=S.state().exams[id]?.best||0;X.had=l.map(x=>x[1].id).filter(i=>S.state().errors[i]?.status==='open');S.saveExam(id,s,sum)}else S.saveExam(id,s,sum,X.best);
+      for(const x of l){const q=x[1],k=pts(x)/pt(...x),g=k===1?'good':k>=.5?'partial':'bad',was=X.log[x[0]];if(g===was)continue;X.log[x[0]]=g;if(g==='good'){if(was&&!X.had.includes(q.id))S.closeError(q.id)}else if(!was||was==='good')S.logError(q.id,'solve');S.grade(q.id,g);S.recordStep(q.id,'solve',k===1)}c.due()}}
     else if(('end' in d||'quit' in d||('close' in d&&left))&&!d.sure){d.sure=1;b.textContent='לחיצה נוספת לאישור';return}
     else if('end' in d){X.done=true;top=true}
     else{X=null;keepX();location.hash='#/exam';return}

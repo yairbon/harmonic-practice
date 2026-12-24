@@ -87,6 +87,7 @@ input[type=search],input[type=text],input[type=number],select,textarea{width:100
 .opt.ok{border-color:var(--ok);background:var(--soft-ok)}.opt.no{border-color:var(--bad);background:var(--soft-bad)}
 .why{font-size:.96rem;margin:4px 14px 12px}
 .say{scroll-margin-bottom:96px;padding:12px 14px;border-radius:12px;background:var(--soft-t);margin:10px 0}
+.katex .katex-mathml{left:0;top:0}.katex{position:relative}[data-next]{scroll-margin-bottom:96px}.gap{margin-top:10px}.say [data-cont]{margin-top:12px}
 .say.ok{background:var(--soft-ok)}.say.bad{background:var(--soft-bad)}
 .sol>div{padding:8px 0;border-top:1px solid var(--line)}
 .note{border:1px dashed var(--freq);border-radius:12px;padding:10px 14px;margin:14px 0;font-size:.96rem}
