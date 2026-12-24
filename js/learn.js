@@ -116,7 +116,7 @@ export function exam(c,id){
     else if('end' in d){X.done=true;top=true}
     else{X=null;keepX();location.hash='#/exam';return}
     keepX();const y=scrollY;exam(c,id);fitMath(view);scrollTo(0,top?0:y)};
-  for(const t of view.querySelectorAll('details'))t.ontoggle=()=>{fitMath(t);if(t.open)X.op=t.dataset.op};
+  for(const t of view.querySelectorAll('details'))t.ontoggle=()=>{fitMath(t);if(t.open&&t.dataset.op)X.op=t.dataset.op};
 }
 function examList(c){
   const E=S.state().exams;
@@ -124,4 +124,7 @@ function examList(c){
 }
 /** Steps with their elaboration, the figure and the final answer. */
 export const steps=(q,n=99,det=true)=>q.solution.slice(0,n).map((s,i)=>`<li class="box"><div>${rich(s)}</div>${det&&q.detail?.[i]?`<div class="det"><b>איך ולמה.</b> ${rich(q.detail[i])}</div>`:''}</li>`).join('');
-export const solution=q=>`<ol class="path">${steps(q)}</ol>${fig(q.fig)}<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>`;
+// The complete solution of an exam question: every part, with its points, written the way it goes in the exam notebook.
+export const full=q=>q.full.map(x=>`<section class="part">${x.h?`<h3>סעיף ${x.h} ${x.p?`<span class="mute">${x.p} נקודות</span>`:''}</h3>`:''}${x.s.map(s=>`<div class="box">${rich(s.replace(/^(\*\*[^*]*\$[.:]\*\*) (?=\$)/,'$1\n'))}</div>`).join('')}</section>`).join('');
+export const why=q=>`<details class="others"><summary>הסבר לכל שלב: איך ולמה</summary><ol class="path">${steps(q)}</ol></details>`;
+export const solution=q=>`${q.full?full(q):`<ol class="path">${steps(q)}</ol>`}${fig(q.fig)}<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>${q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${q.full?why(q):''}`;

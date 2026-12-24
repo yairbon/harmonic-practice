@@ -12,7 +12,7 @@ function load(k,d){try{return {...d,...JSON.parse(sessionStorage.getItem(k)||'{}
 const keep=()=>{try{sessionStorage.setItem('hf',JSON.stringify(F));sessionStorage.setItem('hs',JSON.stringify(session))}catch{}};
 const SRC={exam:'בחינות',american:'מאגר אמריקאי',booklet:'חוברת התרגילים',homework:'שיעורי בית'};
 const LV={high:'שכיחות גבוהה',medium:'שכיחות בינונית',low:'שכיחות נמוכה'};
-const NEW={first:null,trap:null,mc:null,tried:{first:[],trap:[],mc:[]},steps:0,graded:null,det:true,ans:[],res:[],miss:0};
+const NEW={first:null,trap:null,mc:null,tried:{first:[],trap:[],mc:[]},steps:0,graded:null,det:true,full:false,ans:[],res:[],miss:0};
 const KIND={first:'הכלי הפותח',trap:'מלכודת',solve:'פתרון'};
 const HEB='אבגדהו';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
@@ -121,9 +121,10 @@ function question(id){
   ${s1?`<section class="stage ${s2?'':'live'}"><h2>המלכודת</h2><p>${rich(q.trap.question)}</p>${quiz('trap')}</section>`:''}
   ${s2?`<section class="stage live"><h2>${q.mc?'בחירת התשובה':'פתרון'}</h2>
     ${q.check&&(!A.steps||A.res.length)?answerBox(q,A):''}
-    ${q.mc?`${quiz('mc')}${done&&q.solution.length?`<h3 style="margin-top:18px">הדרך המלאה</h3><ol class="path">${L.steps(q)}</ol>`:''}`:`${A.steps?`<div class="row sp"><span class="mute">${Math.min(A.steps,q.solution.length)} מתוך ${q.solution.length} שלבים</span>${q.detail?`<button class="btn text" data-det>${A.det?'רק השלבים':'עם פירוט'}</button>`:''}</div>`:`<p${q.check?' class="or"':''}>${q.check?'או השוו לפתרון שלב אחרי שלב. לכל שלב מצורף פירוט של איך ולמה.':'פתרו על דף, ורק אז חשפו שלב אחרי שלב. לכל שלב מצורף פירוט של איך ולמה.'}</p>`}<ol class="path">${L.steps(q,A.steps,A.det)}</ol>
-      ${all?'':`<div class="row"><button class="btn main" data-step="1">${A.steps?'השלב הבא':'חשיפת השלב הראשון'}</button><button class="btn text" data-step="99">כל הפתרון</button></div>`}`}
+    ${A.full?`<h3>הפתרון המלא, כמו שכותבים בבחינה</h3>${L.full(q)}${L.why(q)}`:q.mc?`${quiz('mc')}${done&&q.solution.length?`<h3 style="margin-top:18px">${q.full?'הפתרון המלא':'הדרך המלאה'}</h3>${q.full?L.full(q)+L.why(q):`<ol class="path">${L.steps(q)}</ol>`}`:''}`:`${A.steps?`<div class="row sp"><span class="mute">${Math.min(A.steps,q.solution.length)} מתוך ${q.solution.length} שלבים</span>${q.detail?`<button class="btn text" data-det>${A.det?'רק השלבים':'עם פירוט'}</button>`:''}</div>`:`<p${q.check?' class="or"':''}>${q.check?'או השוו לפתרון שלב אחרי שלב. לכל שלב מצורף פירוט של איך ולמה.':'פתרו על דף, ורק אז חשפו שלב אחרי שלב. לכל שלב מצורף פירוט של איך ולמה.'}</p>`}<ol class="path">${L.steps(q,A.steps,A.det)}</ol>
+      ${all?'':`<div class="row"><button class="btn main" data-step="1">${A.steps?'השלב הבא':'חשיפת השלב הראשון'}</button><button class="btn text" data-step="99">${q.full?'הפתרון המלא':'כל הפתרון'}</button></div>`}`}
     ${done?fig(q.fig):''}${done&&!q.mc?`<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>`:''}
+    ${done&&q.full&&!q.mc&&!A.full?`<button class="btn wide" data-full>הפתרון המלא, כמו שכותבים בבחינה</button>`:''}
     ${done&&q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${done&&q.related?`<p class="mute box">${rich(q.related)}</p>`:''}
     ${done?`<p class="mute">${q.verified==='numeric'?'התוצאות החישוביות בשאלה נבדקו גם נומרית.':'התשובה נבדקה בגזירה ידנית.'}</p>`:''}
     ${done&&!q.mc&&!A.graded?`<h3>איך הלך?</h3><div class="grade"><button class="btn" data-g="good">פתרתי נכון</button><button class="btn" data-g="partial">חלקית</button><button class="btn" data-g="bad">טעיתי</button></div>`:''}</section>`:''}
@@ -142,12 +143,13 @@ function question(id){
       if(fresh)S.recordStep(id,K==='mc'?'solve':K,ok);
       if(k&&!ok){A.tried[K].push(+i);S.logError(id,K==='mc'?'solve':K);if(A.tried[K].length>=o.options.length-1)A[K]=o.answer}else A[K]=o.answer;
       if(K==='mc'&&A.mc!==null)S.grade(id,A.tried.mc.length?'bad':A.tried.first.length||A.tried.trap.length?'partial':'good')}
-    else if(step)A.steps=Math.min(q.solution.length,A.steps+ +step);
+    else if(step){A.steps=Math.min(q.solution.length,A.steps+ +step);A.full=+step>1&&!!q.full}
+    else if('full' in b.dataset)A.full=true;
     else if('det' in b.dataset)A.det=!A.det;
     else if(g){A.graded=g;if(g!=='good')S.logError(id,'solve');if(!A.missed)S.recordStep(id,'solve',g==='good');S.grade(id,g)}
     else return;
     const y=scrollY;question(id);scrollTo(0,y);due();
-    const st=view.querySelectorAll('.stage')[K==='first'?0:K==='trap'?1:2],t=K?(k&&A[K]===null?st.querySelector(`[data-k][data-i="${i}"]+.why`):st.querySelector('[data-say]')):step?st.querySelector('.path>li:last-child'):null;if(t){t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'})}};
+    const st=view.querySelectorAll('.stage')[K==='first'?0:K==='trap'?1:2],t=K?(k&&A[K]===null?st.querySelector(`[data-k][data-i="${i}"]+.why`):st.querySelector('[data-say]')):A.full&&(step||'full' in b.dataset)?st.querySelector('.part'):step?st.querySelector('.path>li:last-child'):null;if(t){t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'})}};
 }
 /* ---------- typed final answers ---------- */
 const PAD=[['π','π'],['√','√(|)'],['x²','^2'],['xⁿ','^(|)'],['e','e^(|)'],['a/b','/'],['( )','(|)'],['|x|','|\u0001|']];

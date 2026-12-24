@@ -218,3 +218,4 @@ input[type=date]{width:100%;min-height:46px;border:1px solid var(--line);border-
 .grade.two{grid-template-columns:1fr 1fr;margin:8px 0}.grade .right{background:var(--soft-ok);border-color:var(--ok);opacity:1}.grade .wrong{background:var(--soft-bad);border-color:var(--bad);opacity:1}
 .mins{display:flex}.mins button{flex:1;line-height:1.25;padding:9px 4px}.mins b,.mins span{display:block}.mins span{font-size:.86rem}
 .why.na{background:var(--card);border:1px solid var(--line)}
+.part{outline:0;margin:12px 0}.part+.part{border-top:1px solid var(--line);padding-top:14px}.part>h3{margin:0 0 8px;color:var(--time)}.part>h3 .mute{font-weight:400;font-size:.95rem;margin-inline-start:6px}.part>.box{margin:0 0 14px;line-height:1.75}
