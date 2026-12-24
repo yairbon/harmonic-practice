@@ -218,3 +218,5 @@ section+section.stage,.stage{margin:20px 0 0;scroll-margin:64px 0 96px;outline:0
 .exm{padding-inline-start:12px;border-inline-start:3px solid var(--ok)}.exm.no{border-color:var(--bad)}.exm .mute{display:block}.clues small{display:block}
 @media(min-width:900px){.split2>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px}.topics{grid-template-columns:1fr 1fr}}
 .wideseg button{padding-inline:6px;white-space:nowrap}
+/* hints */
+.hints{margin:4px 0 0}.hint{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0 0;outline:0;scroll-margin:70px 0 96px}.hint b{color:var(--act)}.hint p{margin:2px 0 0}

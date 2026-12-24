@@ -17,12 +17,12 @@ const finished=(q,A)=>q.mc?A.mc!==null:!!A.graded;
 // The question that was left in the middle is also kept after the app closes, so the home screen can offer to go on.
 const LK='harmonic.last',forget=()=>{try{localStorage.removeItem(LK)}catch{}};
 const lastOpen=()=>{try{const x=JSON.parse(localStorage.getItem(LK));return x?.A?.tried&&byId[x.id]&&Array.isArray(x.s?.ids)?x:null}catch{return null}};
-function keepLast(q,A){if(finished(q,A)){if(lastOpen()?.id===q.id)forget()}else if(A.first!==null||A.tried.first.length)try{localStorage.setItem(LK,JSON.stringify({id:q.id,A,s:session}))}catch{}}
+function keepLast(q,A){if(finished(q,A)){if(lastOpen()?.id===q.id)forget()}else if(A.hint||A.first!==null||A.tried.first.length)try{localStorage.setItem(LK,JSON.stringify({id:q.id,A,s:session}))}catch{}}
 /** Opening a question from a list starts it afresh if it was already finished. */
 const renew=id=>{if(tries[id]&&byId[id]&&finished(byId[id],tries[id]))delete tries[id]};
 const SRC={exam:'בחינות',american:'מאגר אמריקאי',booklet:'חוברת התרגילים',homework:'שיעורי בית'};
 const LV={high:'שכיחות גבוהה',medium:'שכיחות בינונית',low:'שכיחות נמוכה'};
-const NEW={first:null,trap:null,mc:null,tried:{first:[],trap:[],mc:[]},shown:{},hold:null,steps:0,graded:null,ans:[],res:[],miss:0};
+const NEW={first:null,trap:null,mc:null,tried:{first:[],trap:[],mc:[]},shown:{},hold:null,steps:0,graded:null,ans:[],res:[],miss:0,hint:0};
 const KIND={first:'הכלי הפותח',trap:'מלכודת',solve:'פתרון'};
 const HEB='אבגדהו';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
@@ -127,12 +127,14 @@ function question(id){
     :cur?A.tried[cur].length?`<button class="btn" data-give="${cur}">להראות את התשובה</button>`:''
     :!done?`<button class="btn ${q.check&&!steps?'':'main'}" data-step="1">${steps?'הצעד הבא':'לצעד הראשון'}</button>`
     :at<0?`<a class="btn ${ready?'main':''}" href="#/practice">לכל השאלות</a>`:last?`<a class="btn ${ready?'main':''}" href="#/">סיום הסבב</a>`:`<a class="btn ${ready?'main':''}" href="#/q/${session.ids[at+1]}">השאלה הבאה</a>`;
+  // Hints open one at a time, only on request, and only before the solution.
+  const hints=!q.hints||done||steps?'':L.hintBox(q.hints,A.hint||0),atEnd=s2&&!q.mc;
   view.className='solve';
   view.innerHTML=`<div class="qbar"><a class="gear" href="#/practice" aria-label="סגירה, לכל השאלות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a><ol class="steps">${[['הכלי הפותח',s1],['המלכודת',s2],['פתרון',done]].map(([t,d],i,l)=>`<li class="${d?'done':!i||l[i-1][1]?'now':''}"><span>${t}</span></li>`).join('')}</ol>${at>=0?`<span class="mute" title="${esc(session.title)}">${at+1} מתוך ${session.ids.length}</span>`:''}</div>
   <section class="qhead"><h1>${rich(q.title)}</h1><div class="meta"><span>${esc(q.source.label)}</span><span>${L.wk({week:q.week,est:q.week>9})}</span>${badge(TD[q.topic])}</div></section>
   <div class="card box body"><div class="bt ${clip&&!A.body?'clip':''}">${rich(q.body)}${q.mc&&!s2?`<div class="mute" style="margin-top:10px">${q.mc.options.map((o,i)=>`<div class="box"><b>${HEB[i]}.</b> ${rich(o)}</div>`).join('')}</div>`:''}</div>${clip?`<button class="btn text" data-body aria-expanded="${!!A.body}">${A.body?'לצמצם את הנוסח':'לנוסח המלא'}</button>`:''}</div>
-  ${stage('first','הכלי הפותח',s1)}${s1?stage('trap','המלכודת',s2):''}
-  ${s2?`<section class="stage live end"><h2>${q.mc?'בחירת התשובה':'פתרון'}</h2>
+  ${atEnd?'':hints}${stage('first','הכלי הפותח',s1)}${s1?stage('trap','המלכודת',s2):''}
+  ${s2?`<section class="stage live end"><h2>${q.mc?'בחירת התשובה':'פתרון'}</h2>${atEnd?hints:''}
     ${q.check&&(!A.steps||A.res.length)?answerBox(q,A):''}
     ${q.mc?`${quiz('mc')}${done&&q.solution.length?`<h3 style="margin-top:18px">${q.full?'הפתרון המלא':'הדרך המלאה'}</h3>${q.full?L.guided(q,A)+L.why(q):`<ol class="path">${L.steps(q)}</ol>`}`:''}`:`${A.steps?L.guided(q,A):`<p${q.check?' class="or"':''}>${q.check?'או השוו לפתרון המלא, צעד אחרי צעד.':'פתרו על דף, ורק אז חשפו את הפתרון המלא, צעד אחרי צעד.'}</p>`}
       ${A.all?'':`<button class="btn text" data-step="99">${all?'לפתוח את כל הצעדים':'להראות את כל הפתרון'}</button>`}`}
@@ -152,6 +154,7 @@ function question(id){
   view.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const {k,i,step,g,give,help:h,part:pt}=b.dataset;
     if(h)return help(h,q);
     if('body' in b.dataset||pt){if(pt)A.part=+pt;else A.body=!A.body;const y=scrollY;question(id);scrollTo(0,y);view.querySelector(pt?`[data-part="${pt}"]`:'[data-body]')?.focus({preventScroll:true});return}
+    if('hint' in b.dataset){A.hint=(A.hint||0)+1;const y=scrollY;question(id);scrollTo(0,y);const t=view.querySelector('.hint:last-of-type');t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'});return}
     if('check' in b.dataset)return checkAnswers(q,A);
     if(b.dataset.ins)return;
     if('redo' in b.dataset){delete tries[id];forget();question(id);return scrollTo(0,0)}
