@@ -2,14 +2,16 @@ import * as S from './store.js';
 import {emptyFilter,tapWeek,applyFilter} from './filter.js';
 import {rich,esc,fitMath} from './math.js';
 import {LABS,openLab,closeLab,refreshLab} from './labs.js';
-import {SHEET} from './sheet.js';
+import {fig} from './fig.js';
+import * as L from './learn.js';
 
 const $=s=>document.querySelector(s),view=$('#view');
-let topics,qs=[],byId={},TD={},F=load('hf',emptyFilter()),session=load('hs',{ids:[],title:''}),live=null;
+let topics,G,ver,qs=[],byId={},TD={},F=load('hf',emptyFilter()),session=load('hs',{ids:[],title:''}),live=null;
 function load(k,d){try{return {...d,...JSON.parse(sessionStorage.getItem(k)||'{}')}}catch{return d}}
 const keep=()=>{try{sessionStorage.setItem('hf',JSON.stringify(F));sessionStorage.setItem('hs',JSON.stringify(session))}catch{}};
 const SRC={exam:'בחינות',american:'מאגר אמריקאי',booklet:'חוברת התרגילים',homework:'שיעורי בית'};
 const LV={high:'שכיחות גבוהה',medium:'שכיחות בינונית',low:'שכיחות נמוכה'};
+const NEW={first:null,trap:null,mc:null,tried:{first:[],trap:[],mc:[]},steps:0,graded:null,det:true};
 const KIND={first:'הכלי הפותח',trap:'מלכודת',solve:'פתרון'};
 const HEB='אבגדהו';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)};
@@ -31,12 +33,13 @@ function home(sel){
    <div class="plot"><div class="big" id="spec">${T.map(t=>`<button data-t="${t.id}" aria-pressed="${t===c}" aria-label="${esc(t.name)}, ${t.exam_count} מתוך 12"><i style="height:${t.exam_count/12*100}%"></i></button>`).join('')}</div></div>
    <div class="bigax"><span dir="rtl">שבוע 1</span><span dir="rtl">כל קו הוא נושא. הגובה: בכמה מ־12 הבחינות הופיע</span><span dir="rtl">שבוע 13</span></div>
    <div class="pick"><div><h2>${esc(c.name)}</h2><p><b>${c.exam_count} מתוך 12 בחינות</b>, שבוע ${c.week}</p><p>המלכודת: ${esc(c.trap)}</p></div>${has?`<button class="btn" data-go="topic" data-t="${c.id}" ${n?'':'disabled'}>${n?`תרגול ${plural(n,'שאלה אחת','שאלות')}`:'אין שאלות'}</button>`:''}</div></section>
+  ${stale()}<div class="quick"><a href="#/exam"><b>סימולציית בחינה</b><span>12 בחינות, עם שעון וניקוד</span></a><a href="#/drill"><b>תרגול בזק</b><span>10 שאלות, חמש דקות</span></a><a href="#/sheet"><b>איזה כלי?</b><span>מדריכים ונוסחאות</span></a></div>${pace(left.length)}
   <div class="cols"><div>
   ${has?`${due.length?`<section class="panel bad"><h2>${plural(due.length,'טעות אחת מחכה לחזרה','טעויות מחכות לחזרה')}</h2><p>הזמן שנקבע להן הגיע. חזרה קצרה עכשיו תקבע את הנקודה.</p><button class="btn main" data-go="due">חזרה עכשיו</button></section>`:''}
    <section class="panel ${side(q.exam_archetype)}"><div class="bar"><h2>השאלה של היום</h2>${badge(TD[q.topic])}</div><h3>${rich(q.title)}</h3><p class="mute">${esc(q.source.label)}</p><div class="peek box">${rich(q.body)}</div><div class="row"><button class="btn main" data-go="one" data-id="${q.id}">לפתור עכשיו</button><button class="btn" data-go="high">${left.length?`כל השכיחות (${left.length})`:'סיבוב נוסף'}</button></div></section>
    <section class="panel"><div class="bar"><h2>ההתקדמות שלך</h2><b>${done} מתוך ${qs.length}</b></div>
    ${topics.archetypes.map(a=>{const l=qs.filter(q=>q.exam_archetype===a.id),g=l.filter(q=>P[q.id]?.last==='good').length,m=l.filter(q=>P[q.id]&&P[q.id].last!=='good').length;return `<button class="prog ${side(a.id)}" data-go="arch" data-id="${a.id}"><span>${esc(a.name.split(':')[0])}</span><span class="n">${g+m}/${l.length}</span><span class="track"><i style="width:${g/l.length*100}%"></i><i class="half" style="width:${m/l.length*100}%"></i></span></button>`}).join('')}
-   <p class="mute">מלא: נפתרה נכון. בהיר: כדאי לחזור אליה.</p></section>`:`${noPack()}`}
+   <p class="mute">מלא: נפתרה נכון. בהיר: כדאי לחזור אליה.</p></section>${weakPanel(3)}`:`${noPack()}`}
   </div><div>
    <section class="panel"><h2>מעבדות</h2><div class="tiles">${LABS.map(tile).join('')}</div></section>
    <section class="panel"><h2>מלכודות שעולות נקודות</h2>${three.map(t=>`<button class="trap" data-t="${t.id}"><b>${esc(t.name)}</b> ${spec(t)}<span>${esc(t.trap)}</span></button>`).join('')}</section>
@@ -47,9 +50,13 @@ function home(sel){
     else if(g==='one')start([b.dataset.id,...left.map(q=>q.id).filter(i=>i!==b.dataset.id)],'שכיחות גבוהה');
     else if(g==='arch'){F={...emptyFilter(),arch:[b.dataset.id]};keep();location.hash='#/practice'}
     else if(g==='topic')start(applyFilter(qs,{...emptyFilter(),topics:[b.dataset.t]}).map(q=>q.id),TD[b.dataset.t].name);
+    else if(b.dataset.topic)ctx.topic(b.dataset.topic);
     else if(b.dataset.t){home(b.dataset.t);fitMath(view);if(b.matches('.trap'))scrollTo(0,0);else view.querySelector(`#spec [data-t="${b.dataset.t}"]`).focus({preventScroll:true})}
     else if(b.dataset.a)act(b.dataset.a)};
 }
+const pace=n=>{const d=S.state().settings.exam;if(!d)return qs.length?'<p class="pace"><a href="#/settings">קבעו את תאריך הבחינה</a> כדי לראות כמה שאלות ביום מספיקות.</p>':'';const k=Math.ceil((new Date(d+'T00:00')-Date.now())/864e5);return k<0?'':`<p class="pace"><b>${k===0?'הבחינה היום. בהצלחה.':`${plural(k,'נשאר יום אחד','ימים')} לבחינה.`}</b> ${n&&k?`נשארו ${n} שאלות בשכיחות גבוהה, כלומר ${Math.ceil(n/k)} ביום.`:''}</p>`};
+/** Devices that loaded the pack before the detailed explanations need the personal link once more. */
+const stale=()=>qs.length&&ver!==topics.version?'<section class="panel fr"><h2>יש גרסה חדשה של השאלות</h2><p>היא כוללת הסבר לכל תשובה שגויה ופתרון מפורט. פתחו שוב את הקישור האישי, או הדביקו אותו כאן. ההתקדמות נשמרת.</p><div class="row"><input type="text" id="lk" dir="ltr" autocomplete="off" aria-label="הקישור האישי" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">עדכון</button></div></section>':'';
 const tile=l=>`<a class="tile" href="#/labs/${l.id}"><svg viewBox="0 0 96 64" aria-hidden="true">${l.ico}</svg><b>${l.name}</b></a>`;
 const noPack=()=>`<section class="panel tm"><h2>השאלות עוד לא נטענו למכשיר הזה</h2><p>156 שאלות מהבחינות, מהמאגר האמריקאי ומהחוברת. טוענים פעם אחת, והן נשארות זמינות גם בלי רשת.</p><label for="lk"><b>הדבקת הקישור האישי</b></label><div class="row" style="margin:6px 0 12px"><input type="text" id="lk" dir="ltr" autocomplete="off" style="flex:1;width:auto;min-width:0"><button class="btn main" data-a="link">טעינה</button></div><button class="btn" data-a="pack">טעינה מקובץ questions.json</button></section>`;
 
@@ -94,35 +101,54 @@ function practice(){
 /* ---------- trainer: opening tool, trap, solution ---------- */
 function question(id){
   const q=byId[id];if(!q){view.innerHTML=qs.length?'<h1>השאלה לא נמצאה</h1><p>ייתכן שהיא שייכת לגרסה אחרת של המאגר.</p><a class="btn" href="#/practice">לכל השאלות</a>':noPack();view.onclick=e=>{const a=e.target.closest('[data-a]');a&&act(a.dataset.a)};return}
-  const at=session.ids.indexOf(id),A=live?.id===id?live:(live={id,first:null,trap:null,mc:null,steps:0,graded:null}),e=S.state().errors[id];
-  const quiz=(k,o)=>o.options.map((t,i)=>`<button class="opt ${A[k]===null?'':i===o.answer?'ok':i===A[k]?'no':''}" data-k="${k}" data-i="${i}" ${A[k]===null?'':'disabled'}><span class="k">${HEB[i]}</span><span>${rich(t)}</span></button>${k==='mc'&&A.mc!==null?`<div class="why box">${rich(q.mc.why[i])}</div>`:''}`).join('');
-  const say=(k,o)=>A[k]===null?'':`<div class="say box ${A[k]===o.answer?'ok':'bad'}"><b>${A[k]===o.answer?'נכון.':'לא זה.'}</b> ${rich(o.explanation)}</div>`;
+  const at=session.ids.indexOf(id),A=live?.id===id?live:(live={...structuredClone(NEW),id}),e=S.state().errors[id];
+  const part=k=>k==='mc'?q.mc:k==='first'?q.first_step:q.trap;
+  // A wrong choice explains itself and leaves the rest open, so the right idea can still be found alone.
+  const quiz=k=>{const o=part(k),fin=A[k]!==null,T=A.tried[k],rest=o.options.map((_,i)=>i).filter(i=>i!==o.answer&&!T.includes(i)&&o.why?.[i]);
+    return o.options.map((t,i)=>{const no=T.includes(i),ok=fin&&i===o.answer;return `<button class="opt ${ok?'ok':no?'no':''}" data-k="${k}" data-i="${i}" ${fin||no?'disabled':''}><span class="k">${HEB[i]}</span><span>${rich(t)}</span></button>${no&&o.why?.[i]?`<div class="why no box"><b>איפה זה נשבר:</b> ${rich(o.why[i])}</div>`:ok&&k==='mc'?`<div class="why box"><b>למה זה נכון:</b> ${rich(o.why[i])}</div>`:''}`}).join('')
+    +(!fin&&T.length?`<div class="say bad" data-say><b>עוד לא.</b> ההסבר מופיע מתחת לבחירה. נסו שוב מבין מה שנשאר. <button class="btn text" data-give="${k}">להראות את התשובה</button></div>`:'')
+    +(fin?`${k==='mc'?'':`<div class="say box ${T.length?'':'ok'}" data-say><b>${T.length?'התשובה הנכונה מסומנת בירוק.':'נכון.'}</b> ${rich(o.explanation)}</div>`}${rest.length?`<details class="others"><summary>למה לא ${rest.length===1?'האפשרות שנשארה':'האפשרויות האחרות'}</summary>${rest.map(i=>`<div class="box"><b>${HEB[i]}.</b> ${rich(o.why[i])}</div>`).join('')}</details>`:''}`:'')};
   const s1=A.first!==null,s2=A.trap!==null,all=A.steps>=q.solution.length,done=q.mc?A.mc!==null:A.steps>0&&all;
   view.innerHTML=`<div class="row sp"><span class="mute">${at>=0?`${esc(session.title)}, ${at+1} מתוך ${session.ids.length}`:''}</span><a class="btn text" href="#/practice">לכל השאלות</a></div>
   <section class="qhead ${side(q.exam_archetype)}"><h1>${rich(q.title)}</h1>
-  <div class="meta" style="margin-top:8px"><b>${esc(q.source.label)}</b><span>שבוע ${q.week}</span><span>${esc(topics.archetypes.find(a=>a.id===q.exam_archetype).name)}</span></div>
-  <div class="meta" style="margin-top:4px">${badge(TD[q.topic])}<span>${esc(q.frequency_note)}</span></div>
+  <div class="meta" style="margin-top:8px"><b>${esc(q.source.label)}</b><span>שבוע ${q.week}</span>${badge(TD[q.topic])}</div>
+  <div class="meta" style="margin-top:4px"><span>${esc(q.frequency_note)}</span></div>
+  <div class="row help"><button data-help="${q.topic}">מדריך: ${esc(TD[q.topic].name)}</button><button data-help="sheet">דף נוסחאות</button></div>
   <ol class="steps">${[['הכלי הפותח',s1],['המלכודת',s2],['פתרון',done]].map(([t,d],i,l)=>`<li class="${d?'done':!i||l[i-1][1]?'now':''}">${t}</li>`).join('')}</ol></section>
   <div class="card box">${rich(q.body)}${q.mc&&!s2?`<div class="mute" style="margin-top:10px">${q.mc.options.map((o,i)=>`<div class="box"><b>${HEB[i]}.</b> ${rich(o)}</div>`).join('')}</div>`:''}</div>
-  <section class="stage ${s1?'':'live'}"><h2>הכלי הפותח</h2><p>${rich(q.first_step.question)}</p>${quiz('first',q.first_step)}${say('first',q.first_step)}</section>
-  ${s1?`<section class="stage ${s2?'':'live'}"><h2>המלכודת</h2><p>${rich(q.trap.question)}</p>${quiz('trap',q.trap)}${say('trap',q.trap)}</section>`:''}
+  <section class="stage ${s1?'':'live'}"><h2>הכלי הפותח</h2><p>${rich(q.first_step.question)}</p>${quiz('first')}</section>
+  ${s1?`<section class="stage ${s2?'':'live'}"><h2>המלכודת</h2><p>${rich(q.trap.question)}</p>${quiz('trap')}</section>`:''}
   ${s2?`<section class="stage live"><h2>${q.mc?'בחירת התשובה':'פתרון'}</h2>
-    ${q.mc?quiz('mc',q.mc):`${A.steps?'':'<p>פתרו על דף, ורק אז חשפו שלב אחרי שלב.</p>'}<div class="sol">${q.solution.slice(0,A.steps).map(s=>`<div class="box">${rich(s)}</div>`).join('')}</div>
-      ${all?`<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>`:`<div class="row"><button class="btn main" data-step="1">${A.steps?'השלב הבא':'חשיפת השלב הראשון'}</button><button class="btn text" data-step="99">כל הפתרון</button></div>`}`}
+    ${q.mc?`${quiz('mc')}${done&&q.solution.length?`<h3 style="margin-top:18px">הדרך המלאה</h3><ol class="path">${L.steps(q)}</ol>`:''}`:`${A.steps?`<div class="row sp"><span class="mute">${Math.min(A.steps,q.solution.length)} מתוך ${q.solution.length} שלבים</span>${q.detail?`<button class="btn text" data-det>${A.det?'רק השלבים':'עם פירוט'}</button>`:''}</div>`:'<p>פתרו על דף, ורק אז חשפו שלב אחרי שלב. לכל שלב מצורף פירוט של איך ולמה.</p>'}<ol class="path">${L.steps(q,A.steps,A.det)}</ol>
+      ${all?'':`<div class="row"><button class="btn main" data-step="1">${A.steps?'השלב הבא':'חשיפת השלב הראשון'}</button><button class="btn text" data-step="99">כל הפתרון</button></div>`}`}
+    ${done?fig(q.fig):''}${done&&!q.mc?`<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>`:''}
     ${done&&q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${done&&q.related?`<p class="mute box">${rich(q.related)}</p>`:''}
     ${done?`<p class="mute">${q.verified==='numeric'?'התוצאות החישוביות בשאלה נבדקו גם נומרית.':'התשובה נבדקה בגזירה ידנית.'}</p>`:''}
     ${done&&!q.mc&&!A.graded?`<h3>איך הלך?</h3><div class="grade"><button class="btn" data-g="good">פתרתי נכון</button><button class="btn" data-g="partial">חלקית</button><button class="btn" data-g="bad">טעיתי</button></div>`:''}</section>`:''}
-  ${done&&(q.mc||A.graded)?`<section>${e?.status==='open'?`<label for="note"><b>נשמר בבנק הטעויות.</b> מה בדיוק השתבש?</label><textarea id="note" rows="2" placeholder="למשל: שכחתי 2π במשפט הקונבולוציה">${esc(e.note)}</textarea>`:''}</section>`:''}
+  ${done&&(q.mc||A.graded)?`<section>${e?.status==='open'?`<label for="note"><b>נשמר בבנק הטעויות.</b> כתבו במשפט אחד מה השתבש. זה מה שיופיע בחזרה.</label><textarea id="note" rows="2" placeholder="למשל: שכחתי 2π במשפט הקונבולוציה">${esc(e.note)}</textarea>`:''}${sim(q).length?`<h3>עוד שאלות עם אותו רעיון</h3>${sim(q).map(x=>`<a class="q ${side(x.exam_archetype)}" href="#/q/${x.id}"><b>${rich(x.title)}</b><div class="mute">${esc(x.source.label)}</div></a>`).join('')}`:''}</section>`:''}
   <div class="go">${at>0?`<a class="btn" href="#/q/${session.ids[at-1]}">הקודמת</a>`:''}${at>=0&&at<session.ids.length-1?`<a class="btn ${done&&(q.mc||A.graded)?'main':''}" style="flex:1" href="#/q/${session.ids[at+1]}">השאלה הבאה</a>`:at>=0?'<a class="btn" style="flex:1" href="#/">סיום הסבב</a>':''}</div>`;
   fitMath(view);
+  for(const t of view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);
   const n=$('#note');if(n)n.onchange=()=>{S.setNote(id,n.value);toast('ההערה נשמרה')};
-  view.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const {k,i,step,g}=b.dataset;
-    if(k){A[k]=+i;const o=k==='mc'?q.mc:k==='first'?q.first_step:q.trap,ok=+i===o.answer;if(!ok)S.logError(id,k==='mc'?'solve':k);if(k==='mc'){S.grade(id,ok?(A.first===q.first_step.answer&&A.trap===q.trap.answer?'good':'partial'):'bad')}}
+  view.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const {k,i,step,g,give,help:h}=b.dataset;
+    if(h)return help(h);
+    const K=k||give,fresh=K&&!A.tried[K].length;
+    if(K){const o=part(K),ok=k&&+i===o.answer;
+      if(fresh)S.recordStep(id,K==='mc'?'solve':K,ok);
+      if(k&&!ok){A.tried[K].push(+i);S.logError(id,K==='mc'?'solve':K);if(A.tried[K].length>=o.options.length-1)A[K]=o.answer}else A[K]=o.answer;
+      if(K==='mc'&&A.mc!==null)S.grade(id,A.tried.mc.length?'bad':A.tried.first.length||A.tried.trap.length?'partial':'good')}
     else if(step)A.steps=Math.min(q.solution.length,A.steps+ +step);
-    else if(g){A.graded=g;if(g!=='good')S.logError(id,'solve');S.grade(id,g)}
+    else if('det' in b.dataset)A.det=!A.det;
+    else if(g){A.graded=g;if(g!=='good')S.logError(id,'solve');S.recordStep(id,'solve',g==='good');S.grade(id,g)}
     else return;
     const y=scrollY;question(id);scrollTo(0,y);due();
-    const stages=view.querySelectorAll('.stage');const t=k&&k!=='mc'?stages[k==='first'?0:1].querySelector('.say'):null;if(t){t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'})}};
+    const st=view.querySelectorAll('.stage')[K==='first'?0:K==='trap'?1:2],t=K?(k&&A[K]===null?st.querySelector(`[data-k][data-i="${i}"]+.why`):st.querySelector('[data-say]')):step?st.querySelector('.path>li:last-child'):null;if(t){t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'nearest'})}};
+}
+/** Same main topic first, then most shared topics; unseen questions before seen ones. */
+function sim(q){const P=S.state().progress;return qs.filter(x=>x.id!==q.id&&x.topic===q.topic).map(x=>[x,x.topics.filter(t=>q.topics.includes(t)).length-(P[x.id]?2:0)+(x.source.type==='exam'?.5:0)]).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0])}
+function help(k){
+  const d=$('#help');d.innerHTML=`<div class="row sp"><h2>${k==='sheet'?'דף נוסחאות':esc(TD[k].name)}</h2><button class="btn" data-x>סגירה</button></div>${k==='sheet'?L.sheetHTML():L.guideHTML(ctx,k)}`;
+  d.onclick=e=>{const b=e.target.closest('[data-topic]');if(e.target===d||e.target.closest('[data-x],a'))d.close();if(b){d.close();ctx.topic(b.dataset.topic)}};d.showModal();d.scrollTop=0;fitMath(d);
 }
 
 /* ---------- labs ---------- */
@@ -138,27 +164,33 @@ function lab(id){
   if($('#rel'))$('#rel').onclick=()=>{F={...emptyFilter(),topics:[...l.topics]};keep();location.hash='#/practice'};
 }
 
-/* ---------- errors ---------- */
+/* ---------- errors and weakness map ---------- */
+const pct=x=>Math.round(x*100)+'%';
+function weakPanel(n){
+  const w=S.weakness(qs,topics.topics).slice(0,n),r=S.stageRates(),tot=r.first.n+r.trap.n+r.solve.n;
+  if(tot<4||!qs.length)return `<section class="panel"><h2>מפת החולשות</h2><p class="mute">אחרי כמה שאלות תופיע כאן תמונה של מה כדאי לחזק: באיזה נושא, ובאיזה שלב של הפתרון.</p></section>`;
+  const st=[['first','זיהוי הכלי'],['trap','המלכודת'],['solve','הפתרון']].filter(([k])=>r[k].n),low=[...st].sort((a,b)=>r[a[0]].rate-r[b[0]].rate)[0],tip={first:'כדאי תרגול בזק על הכלי הפותח, ואת הטבלה „איזה כלי” בלימוד.',trap:'כדאי לעבור על המלכודות במדריכים לפני כל סבב.',solve:'השלב החלש הוא הפתרון עצמו. כדאי לפתור על דף עד הסוף ולהשוות לפירוט שלב אחר שלב.'}[low[0]];
+  return `<section class="panel"><h2>מפת החולשות</h2><div class="rates">${st.map(([k,l])=>`<div><b>${pct(r[k].rate)}</b><span>${l}</span></div>`).join('')}</div><p class="mute">אחוז ההצלחה בניסיון הראשון. ${r[low[0]].rate<.85?tip:''}</p>${w.map(x=>`<div class="weak ${side(x.t.archetype)}"><div><b>${esc(x.t.name)}</b> ${spec(x.t)}</div><span class="n">${pct(x.rate)}</span><span class="track"><i style="width:${x.rate*100}%"></i></span><div class="row"><button class="btn" data-topic="${x.t.id}">תרגול</button><a class="btn text" href="#/guide/${x.t.id}">מדריך</a></div></div>`).join('')}</section>`;
+}
 function errors(){
   const o=S.openErrors(),now=Date.now(),day=t=>{const d=Math.ceil((t-now)/864e5);return d<=0?'לחזרה היום':d===1?'לחזרה מחר':`לחזרה בעוד ${d} ימים`};
   const cnt={};for(const [,e] of o)for(const k of e.kinds)cnt[k]=(cnt[k]||0)+1;
-  view.innerHTML=`<h1>בנק טעויות</h1>${o.length?`<p>${Object.entries(cnt).map(([k,n])=>`${KIND[k]||esc(k)}: ${n}`).join(' · ')}</p><div class="row"><button class="btn main" data-a="run">תרגול הטעויות</button></div>`:'<div class="card"><p>עוד אין טעויות. כל תשובה שגויה בשלב הכלי הפותח, המלכודת או הפתרון תישמר כאן ותחזור אחרי יום, 3, 7 ו־16 ימים.</p><a class="btn" href="#/practice">לתרגול</a></div>'}
+  view.innerHTML=`<h1>טעויות וחולשות</h1>${weakPanel(6)}<h2 style="margin-top:22px">בנק הטעויות</h2>${o.length?`<p>${Object.entries(cnt).map(([k,n])=>`${KIND[k]||esc(k)}: ${n}`).join(' · ')}</p><div class="row"><button class="btn main" data-a="run">תרגול הטעויות</button></div>`:'<div class="card"><p>עוד אין טעויות. כל תשובה שגויה בשלב הכלי הפותח, המלכודת או הפתרון תישמר כאן ותחזור אחרי יום, 3, 7 ו־16 ימים.</p><a class="btn" href="#/practice">לתרגול</a></div>'}
   ${o.map(([id,e])=>{const q=byId[id];return `<article class="card"><h3>${q?`<a href="#/q/${id}">${rich(q.title)}</a>`:esc(id)}</h3><div class="meta"><span>${q?esc(q.source.label):'שאלה שאינה במאגר הטעון'}</span><b>${day(e.due)}</b><span>${e.kinds.map(k=>KIND[k]||esc(k)).join(', ')}</span></div><textarea rows="1" data-n="${id}" aria-label="הערה לטעות" placeholder="מה השתבש?" style="margin-top:10px">${esc(e.note)}</textarea><button class="btn text" data-rm="${id}">הסרה מהבנק</button></article>`}).join('')}
   <section><h2>מעבר בין הטלפון לטאבלט</h2><p class="mute">מייצאים קובץ במכשיר אחד וטוענים בשני. לכל שאלה נשמר העדכון האחרון, ודבר לא נמחק.</p><div class="row"><button class="btn" data-a="export">ייצוא</button><button class="btn" data-a="import">ייבוא</button></div></section>`;
-  view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='run')start(o.map(([i])=>i).filter(i=>byId[i]),'תרגול טעויות');else if(b.dataset.a)act(b.dataset.a);else if(b.dataset.rm){S.closeError(b.dataset.rm);errors();due();toast('הוסר מהבנק')}};
+  view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='run')start(o.map(([i])=>i).filter(i=>byId[i]),'תרגול טעויות');else if(b.dataset.a)act(b.dataset.a);else if(b.dataset.topic)ctx.topic(b.dataset.topic);else if(b.dataset.rm){S.closeError(b.dataset.rm);errors();due();toast('הוסר מהבנק')}};
   view.onchange=e=>{if(e.target.dataset.n){S.setNote(e.target.dataset.n,e.target.value);toast('ההערה נשמרה')}};
 }
 
-function sheet(){
-  view.className='wide';view.innerHTML=`<h1>נוסחאות ומוסכמות</h1><p class="mute">לפי דף הנוסחאות של הקורס. בספרים אחרים הקבועים יושבים במקום אחר.</p><div class="sheet">${SHEET.map(([h,rows,w])=>`<section class="panel"><h2>${h}</h2><table>${rows.map(([a,b])=>`<tr><td style="width:26%">${rich(a)}</td><td style="max-width:0" class="box">${rich(b)}</td></tr>`).join('')}</table>${w?`<div class="note box">${rich(w)}</div>`:''}</section>`).join('')}</div>`;view.onclick=null;
-}
 function settings(){
   const t=S.state().settings.theme;
   view.innerHTML=`<h1>גיבוי, מאגר והגדרות</h1>
   <section class="card"><h2>מאגר השאלות</h2><p>${qs.length?`טעונות ${qs.length} שאלות. המאגר שמור במכשיר הזה בלבד.`:'עדיין לא נטען מאגר.'}</p><div class="row"><button class="btn ${qs.length?'':'main'}" data-a="pack">${qs.length?'טעינת גרסה אחרת':'טעינת מאגר השאלות'}</button>${qs.length?'<button class="btn text" data-a="drop">הסרה מהמכשיר</button>':''}</div></section>
   <section class="card"><h2>ההתקדמות שלי</h2><p>${Object.keys(S.state().progress).length} שאלות תורגלו, ${S.openErrors().length} טעויות פתוחות.</p><div class="row"><button class="btn" data-a="export">ייצוא</button><button class="btn" data-a="import">ייבוא</button><button class="btn text" data-a="wipe">מחיקת ההתקדמות</button></div></section>
+  <section class="card"><h2>תאריך הבחינה</h2><label for="xd" class="mute">לחישוב קצב יומי בדף הבית</label><input type="date" id="xd" value="${esc(S.state().settings.exam||'')}"></section>
   <section class="card"><h2>תצוגה</h2><div class="seg">${[['auto','לפי המכשיר'],['light','בהיר'],['dark','כהה']].map(([k,n])=>`<button data-th="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div></section>
   <section class="card"><h2>התקנה למסך הבית</h2><p>באייפון ובאייפד: פתחו בספארי, הקישו על שיתוף ואז על „הוספה למסך הבית”. באנדרואיד: תפריט הדפדפן ואז „התקנת אפליקציה”.</p></section>`;
+  $('#xd').onchange=e=>{S.setSetting('exam',e.target.value);toast('נשמר')};
   view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.th){S.setSetting('theme',b.dataset.th);theme();settings()}
     else if((b.dataset.a==='wipe'||b.dataset.a==='drop')&&!b.dataset.sure){b.dataset.sure=1;b.textContent='לחיצה נוספת תמחק';b.style.color='var(--bad)'}else act(b.dataset.a)};
 }
@@ -179,21 +211,24 @@ async function act(a){
   else if(a==='wipe'){S.clearAll();due();settings();toast('ההתקדמות נמחקה')}
   else if(a==='drop'){await S.dropPack();use(null);settings();toast('המאגר הוסר מהמכשיר')}
 }
-const use=p=>{qs=p?.questions||[];byId=Object.fromEntries(qs.map(q=>[q.id,q]))};
+const use=p=>{qs=p?.questions||[];ver=p?.version;byId=Object.fromEntries(qs.map(q=>[q.id,q]))};
 const due=()=>{const n=S.dueErrors().filter(([i])=>byId[i]).length,b=$('#due');b.hidden=!n;b.textContent=n};
 const theme=()=>{const t=S.state().settings.theme;t==='auto'?delete document.documentElement.dataset.theme:document.documentElement.dataset.theme=t;refreshLab()};
 function route(){
   const [,a='',b]=location.hash.split('/');
   if(a==='unlock'){history.replaceState(null,'','#/');view.innerHTML='<h1>טוען את השאלות</h1>';unlock(b||'').then(()=>{route();due()});return}
- view.className='';view.onclick=view.onchange=null;closeLab();if(a!=='q')live=null;
-  ({'':home,practice,q:()=>question(b),labs:()=>b?lab(b):labs(),errors,sheet,settings}[a]||home)();
-  fitMath(view);const tab={q:'practice',settings:''}[a]??a;
+ view.className='';view.onclick=view.onchange=null;closeLab();L.stopTick();$('#help').close();if(a!=='q')live=null;
+  ({'':home,practice,q:()=>question(b),labs:()=>b?lab(b):labs(),errors,sheet:()=>L.learn(ctx),guide:()=>L.guide(ctx,b),exam:()=>L.exam(ctx,b),drill:()=>L.drill(ctx),settings}[a]||home)();
+  fitMath(view);const tab={q:'practice',exam:'practice',drill:'practice',guide:'sheet',settings:''}[a]??a;
   for(const l of document.querySelectorAll('#nav a'))l.getAttribute('href')==='#/'+tab?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current');
 }
 addEventListener('hashchange',()=>{route();scrollTo(0,0);view.focus({preventScroll:true})});
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{fitMath(view);refreshLab()},120)});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refreshLab);
-topics=await (await fetch('data/topics.json')).json();TD=Object.fromEntries(topics.topics.map(t=>[t.id,t]));
-theme();use(await S.loadPack());route();due();document.fonts?.ready.then(()=>{fitMath(view);refreshLab()});
+const ctx={view,badge,spec,side,noPack,act:a=>act(a),due:()=>due(),topic:t=>start(applyFilter(qs,{...emptyFilter(),topics:[t]}).map(q=>q.id),TD[t].name),get qs(){return qs},get byId(){return byId},get TD(){return TD},get topics(){return topics},get G(){return G}};
+[topics,G]=await Promise.all(['topics','guides'].map(async f=>(await fetch(`data/${f}.json`)).json()));TD=Object.fromEntries(topics.topics.map(t=>[t.id,t]));
+theme();use(await S.loadPack());route();due();
+if(qs.length&&ver!==topics.version)S.packKey().then(async k=>{if(k){use(await S.unlockPack(k));if(!live)route()}}).catch(()=>{});
+document.fonts?.ready.then(()=>{fitMath(view);refreshLab()});
 if(navigator.serviceWorker?.controller){let once;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!once&&!live){once=1;location.reload()}})}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
