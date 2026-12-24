@@ -218,4 +218,10 @@ input[type=date]{width:100%;min-height:46px;border:1px solid var(--line);border-
 .grade.two{grid-template-columns:1fr 1fr;margin:8px 0}.grade .right{background:var(--soft-ok);border-color:var(--ok);opacity:1}.grade .wrong{background:var(--soft-bad);border-color:var(--bad);opacity:1}
 .mins{display:flex}.mins button{flex:1;line-height:1.25;padding:9px 4px}.mins b,.mins span{display:block}.mins span{font-size:.86rem}
 .why.na{background:var(--card);border:1px solid var(--line)}
-.part{outline:0;margin:12px 0}.part+.part{border-top:1px solid var(--line);padding-top:14px}.part>h3{margin:0 0 8px;color:var(--time)}.part>h3 .mute{font-weight:400;font-size:.95rem;margin-inline-start:6px}.part>.box{margin:0 0 14px;line-height:1.75}
+.part{outline:0;margin:12px 0}.part+.part{border-top:1px solid var(--line);padding-top:14px}.part>h3{margin:0 0 8px;color:var(--time)}.part>h3 .mute{font-weight:400;font-size:.95rem;margin-inline-start:6px}
+/* full solution: the idea of the part, then short titled steps with one thought per line */
+.ln{margin:0 0 .6rem;line-height:1.75}.ln:last-child{margin-bottom:0}.ln .md{margin:.55rem 0}
+.plan{background:var(--soft-t);border-radius:10px;padding:10px 14px;margin:0 0 14px}.plan>b{display:block;color:var(--time)}.plan .ln{margin-bottom:.15rem;line-height:1.6}
+.sts{list-style:none;margin:0;padding:0}.panel .st,.st{margin:0;padding:14px 0;border-top:1px solid var(--line);scroll-margin:70px 0 120px;outline:0}.sts>.st:first-child{border-top:0;padding-top:4px}
+.st h4{display:flex;gap:10px;align-items:flex-start;margin:0 0 .5rem;font-size:1.08rem;line-height:1.5;font-weight:700}.st h4>span:last-child{min-width:0}.st .no{flex:none;width:25px;height:25px;border-radius:50%;background:var(--time);color:var(--on);display:grid;place-items:center;font-size:.9rem;margin-top:1px}
+.det>b{display:block}

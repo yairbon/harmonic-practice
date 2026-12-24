@@ -1,9 +1,11 @@
 import {Plot} from './plot.js';
-import {rich,tex,fitMath} from './math.js';
+import {rich,tex,esc,fitMath} from './math.js';
 import * as M from './signals.js';
 const {PI,abs,cos,sin}=Math;
 const PIT=[[-PI,'−π'],[-PI/2,'−π/2'],[0,'0'],[PI/2,'π/2'],[PI,'π']];
 const fx=(v,d=3)=>(Math.abs(v)<.5*10**-d?0:v).toFixed(d).replace('-','−');
+/** A display formula that breaks into lines when the screen is too narrow for it. */
+const D=t=>`<span class="md" dir="ltr" tabindex="0" data-t="${esc(t)}">${tex(t,true)}</span>`;
 const L=(s,d)=>`<span class="m" dir="ltr">${tex(s,d)}</span>`;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export const LABS=[
@@ -84,7 +86,7 @@ function transform(root){
     if(T)Q.line(w=>T(w).re,'--freq',{w:1.8,dash:[5,4]}).line(w=>T(w).im,'--ok',{w:1.8,dash:[5,4]});else Q.line(w=>Math.hypot(G(w).re,G(w).im),'--mute',{w:1.6,dash:[5,4]});
     Q.line(w=>G(w).re,'--freq').line(w=>G(w).im,'--ok',{w:2});
     const n=v=>String(+v.toFixed(2)),ar=`${p.a===1?'':n(p.a)}x${p.b?(p.b>0?'+':'')+n(p.b):''}`;
-    $('t').innerHTML=`<span class="md" dir="ltr">${tex(`f=${B.tex}\\ \\longrightarrow\\ \\hat f(\\omega)=${B.ft}\\qquad ${p.c?`\\cos(${n(p.c)}x)\\,`:''}f(${ar})\\ \\longrightarrow\\ `+(p.c?`\\tfrac12\\left(\\hat h(\\omega-${n(p.c)})+\\hat h(\\omega+${n(p.c)})\\right),\\ \\hat h(\\omega)=`:'')+`${p.a===1?'':`\\tfrac1{${n(p.a)}}`}${p.b?`e^{i\\omega\\cdot${n(p.b/p.a)}}`:''}\\hat f${p.a===1?'(\\omega)':`\\!\\left(\\tfrac{\\omega}{${n(p.a)}}\\right)`}`,true)}</span>`;
+    $('t').innerHTML=D(`f=${B.tex}\\ \\longrightarrow\\ \\hat f(\\omega)=${B.ft}\\qquad ${p.c?`\\cos(${n(p.c)}x)\\,`:''}f(${ar})\\ \\longrightarrow\\ `+(p.c?`\\tfrac12\\left(\\hat h(\\omega-${n(p.c)})+\\hat h(\\omega+${n(p.c)})\\right),\\ \\hat h(\\omega)=`:'')+`${p.a===1?'':`\\tfrac1{${n(p.a)}}`}${p.b?`e^{i\\omega\\cdot${n(p.b/p.a)}}`:''}\\hat f${p.a===1?'(\\omega)':`\\!\\left(\\tfrac{\\omega}{${n(p.a)}}\\right)`}`);
     const E=M.integrate(x=>g(x)**2,-30,30,12000),F=2*PI*M.integrate(w=>G(w).re**2+G(w).im**2,-150,150,24000);
     $('r').innerHTML=mode==='see'?`<span>${L('\\int|g|^2')} = <span dir="ltr">${fx(E,2)}</span></span><span>${L('2\\pi\\int|\\hat g|^2')} = <span dir="ltr">${fx(F,2)}</span></span><span>${L('\\hat g(0)=\\frac1{2\\pi}\\int g')} = <span dir="ltr">${fx(G(0).re)}</span></span>`:'';fitMath(root)};
   const neu=()=>{goal={a:pick([.5,.75,1.5,2,2.5]),b:pick([-2,-1,0,1,2]),c:pick([0,0,3,5])};$('a').value=1;$('b').value=0;$('k').value=0;ch();draw()};
@@ -108,7 +110,7 @@ function conv(root){
     const lo=Math.max(C.sup[0],x-C.sup[3]),hi=Math.min(C.sup[1],x-C.sup[2]);$('r').innerHTML=`<span>${L('(f*g)(x)')} = <b dir="ltr">${fx(at(x),2)}</b></span><span>${C.sup[1]>10&&C.sup[0]<-10?'התומך: כל הישר':hi<=lo?'התומכים לא נחתכים':`גבולות: <span dir="ltr">${fx(lo,2)} ≤ t ≤ ${fx(hi,2)}</span>`}</span>`};
   const load=i=>{C=M.CONV[i];tab=Array.from({length:201},(_,k)=>M.convAt(C,C.t[0]+(C.t[1]-C.t[0])*k/200));full=false;
     const mx=Math.max(...tab),mn=Math.min(...tab),fm=i===2?3.4:1.25;P.x=Q.x=C.t;P.y=[i===3?-1.1:-.15*fm,fm];Q.y=[mn<-.01?mn*1.2:-.1*mx,mx*1.2];const tk=[];for(let v=Math.ceil(C.t[0]);v<=C.t[1];v+=2)tk.push(v);P.xt=Q.xt=tk;
-    x=C.t[0]+1.2;$('x').min=C.t[0];$('x').max=C.t[1];$('x').value=x;$('t').innerHTML=`<span class="md" dir="ltr">${tex(`${C.tf},\\quad ${C.tg},\\qquad (f*g)(x)=\\int_{-\\infty}^{\\infty}f(t)g(x-t)\\,dt`,true)}</span>`;
+    x=C.t[0]+1.2;$('x').min=C.t[0];$('x').max=C.t[1];$('x').value=x;$('t').innerHTML=D(`${C.tf},\\qquad ${C.tg},\\qquad (f*g)(x)=\\int_{-\\infty}^{\\infty}f(t)g(x-t)\\,dt`);
     ask=[1,2,-1,1][i];$('qq').innerHTML=`מהו ${L(`(f*g)(${ask})`)}? דיוק של שתי ספרות מספיק.`;$('in').value='';$('a').innerHTML='';draw()};
   $('fn').onclick=e=>{const c=e.target.closest('[data-i]');if(!c)return;for(const k of $('fn').children)k.setAttribute('aria-pressed',k===c);load(+c.dataset.i)};
   $('x').oninput=e=>{x=+e.target.value;draw()};const mv=v=>{x=Math.max(C.t[0],Math.min(C.t[1],v));$('x').value=x;draw()};let s0,v0;P.drag(v=>mv(v0+v-s0),v=>{s0=v;v0=x});Q.drag(mv);

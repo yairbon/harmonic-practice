@@ -10,22 +10,41 @@ export function rich(s){
     return (i?esc(p).replace(/^[.,:;!?)\]]/,'\u2060$&'):esc(p)).replace(/(\S) +(?=\*\*(?:[א-ו]|\d)\.)/g,'$1\n').replace(/^ (?=\*\*(?:[א-ו]|\d)\.)/,i?'\n':'').replace(/\n/g,'<br>');
   }).join('').replace(/\*\*([\s\S]+?)\*\*/g,'<b>$1</b>');
 }
+/** Solution text for a narrow screen: one sentence per line, and a formula that is a calculation of its own gets its own line. */
+const seen=s=>s.replace(/\\(frac|sqrt|left|right|overline|text|mathrm|operatorname|mathbb|hat|tilde|bar|quad|,|!)(?![a-zA-Z])/g,'').replace(/\\[a-zA-Z]+/g,'x').replace(/[{}_^\s\\&]/g,'').length;
+export function para(s){
+  const L=[];let cur='',lift='';const end=()=>{if(cur.trim())L.push(cur.trim());cur=''};
+  String(s??'').split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/).forEach((p,i)=>{
+    if(i%2){
+      if(p.startsWith('$$')){cur+=p;end();return}
+      const m=p.slice(1,-1);
+      if((cur.match(/\*\*/g)||[]).length%2===0&&((m.match(/=/g)||[]).length>1&&seen(m)>14||seen(m)>34)){lift=m;return}
+      cur+=p;return}
+    if(lift){const [,c]=p.match(/^([.,:;]?)/);cur+=`$$${lift}${c}$$`;end();lift='';p=p.slice(c.length)}
+    p.split(/(?<=(?:^|[^.])\.)\s+(?=\S|$)|\n/).forEach((t,j)=>{if(j)end();cur+=t})
+  });
+  if(lift)cur+=`$$${lift}$$`;end();
+  return L.map(x=>`<p class="ln">${rich(x)}</p>`).join('');
+}
 const toks=s=>s.match(/\\[a-zA-Z]+|\\[\s\S]|[\s\S]/g)||[];
 const OPEN=['{','\\left','\\begin'],CLOSE=['}','\\right','\\end'],REL=['=','\\le','\\ge','\\sim','\\xrightarrow'];
-/** Rewrites a formula that is too wide as short lines: a new line before each further "=", and at level 2 also between terms of a long sum. */
+/** Rewrites a formula that is too wide as short lines: a new line before each further "=", at level 2 also between terms of a long sum, and at level 3 also inside one pair of large brackets. */
 export function lines(t,level=1){
   const m=t.match(/^\s*\\begin\{aligned\}([\s\S]*)\\end\{aligned\}([\s\S]*)$/),body=m&&!m[1].includes('\\begin{aligned}')?m[1]+m[2]:t;
-  const size=s=>s.replace(/\\[a-zA-Z]+|[{}_^\s]/g,'x').length,out=[];let cur='',d=0,par=0,rel=0,cont=false,last='';
+  const size=s=>s.replace(/\\[a-zA-Z]+|[{}_^\s]/g,'x').length,out=[];let cur='',d=0,par=0,rel=0,cont=false,last='',big=false,par1=0;
   const push=(next)=>{if(cur.trim())out.push([cont,cur]);cur='';cont=next;last=''};
   for(const k of toks(body)){
-    if(OPEN.includes(k))d++;else if(CLOSE.includes(k))d--;
+    if(level>2&&d===1&&big&&(k==='+'||k==='-')&&!par1&&last&&!/^(\\left|[[(=+-])$/.test(last)&&size(cur)>18){cur+='\\right.';push(true);cur='\\left.'}
+    if(d===1&&big)par1+=k==='('||k==='['?1:k===')'||k===']'?-1:0;
+    if(k==='\\left'&&!d){big=true;par1=-1}
+    if(OPEN.includes(k))d++;else if(CLOSE.includes(k)){d--;if(!d)big=false}
     else if(!d){
       if(k==='('||k==='[')par++;else if(k===')'||k===']')par=Math.max(0,par-1);
       if(k==='\\\\'){push(false);rel=0;par=0;continue}
       if(k==='&'){if(!cur.trim())cont=true;continue}
       if(k==='\\qquad'||k==='\\Longrightarrow'){push(false);rel=0;if(k==='\\qquad')continue}
       else if(REL.includes(k)){if(cur.replace(/\\quad|\s/g,'')&&(rel||cont||level>1&&size(cur)>12))push(true);rel++}
-      else if(level>1&&!par&&(k==='+'||k==='-')&&last&&!REL.includes(last)&&size(cur)>14)push(true);
+      else if(level>1&&!par&&(k==='+'||k==='-')&&last&&!REL.includes(last)&&size(cur)>(level>2?7:14))push(true);
     }
     cur+=k;if(k.trim()&&k!=='\\quad')last=k;
   }
@@ -40,7 +59,7 @@ export function fitMath(root){
   for(const m of root.querySelectorAll('.md')){
     const w=m.dataset.t?m.clientWidth:0,wide=()=>m.scrollWidth>m.clientWidth+2;
     if(m.dataset.w&&+m.dataset.w!==w){m.innerHTML=tex(m.dataset.t,true);m.style.fontSize='';delete m.dataset.w}
-    if(w&&!m.dataset.w&&wide())for(const l of [1,2]){const h=tex(lines(m.dataset.t,l),true);if(h.startsWith('<code'))break;m.innerHTML=h;m.dataset.w=w;if(!wide())break}
+    if(w&&!m.dataset.w&&wide())for(const l of [1,2,3]){const h=tex(lines(m.dataset.t,l),true);if(h.startsWith('<code'))break;m.innerHTML=h;m.dataset.w=w;if(!wide())break}
     // what is still slightly too wide shrinks a little; only the widest formulas are left to scroll
     if(w&&m.dataset.w&&!m.style.fontSize&&wide())m.style.fontSize=`${Math.max(76,Math.floor(97*w/m.scrollWidth))}%`;
     const f=()=>{m.classList.toggle('long',m.scrollWidth>m.clientWidth+2);m.classList.toggle('end',m.scrollLeft+m.clientWidth>=m.scrollWidth-4)};

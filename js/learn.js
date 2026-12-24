@@ -1,6 +1,6 @@
 // Guides, formula sheet, quick drill and the exam simulation. Every screen gets the shared context from app.js.
 import * as S from './store.js';
-import {rich,esc,fitMath} from './math.js';
+import {rich,para,esc,fitMath} from './math.js';
 import {SHEET} from './sheet.js';
 import {fig} from './fig.js';
 const HEB='אבגדהו';
@@ -87,11 +87,14 @@ function end(c){const {ok,l}=D;D=null;c.view.innerHTML=`<h1>${ok} מתוך ${l.l
 const XK='harmonic.exam';let X=null;try{X=JSON.parse(localStorage.getItem(XK))}catch{}
 const keepX=()=>{try{X?localStorage.setItem(XK,JSON.stringify(X)):localStorage.removeItem(XK)}catch{}};
 let tick;export const stopTick=()=>clearInterval(tick);
-/** Questions of one exam in order. A question that returned from another exam is worth the points it has there. */
-const PTS={'E03-5':10,'E10-5b':10},pt=(r,q)=>PTS[r]??q.points;
+/** Questions of one exam in order. A question that returned from another exam comes with the wording, points and solution it had there. */
+const pt=(r,q)=>q.points,asIn=(q,r)=>q.var?.[r]?{...q,fig:null,note:null,check:null,solution:[],...q.var[r]}:q;
+// What each form allowed, from its cover page. The file of E02 has no cover page.
+const AIDS={E02:'לקובץ הבחינה הזו אין עמוד הנחיות, ולכן לא ידוע מה הותר בה.',E09:'בטופס: כל חומר עזר אסור, אין דפי נוסחאות, ומותר מחשבון.',E11:'בטופס: כל חומר עזר אסור חוץ ממחשבון פשוט, ודף נוסחאות מחולק עם הבחינה.'};AIDS.E10=AIDS.E09;AIDS.E12=AIDS.E11;
+const aids=id=>AIDS[id]||'בטופס: מותרים מחשבון פשוט ודף הנוסחאות של הקורס.';
 // Question 5 of these exams was for one group only, and question 9 for reservists only, so neither is part of the grade.
 const EXTRA=/^(E0[3-8]-5|E1[12]-9)/;
-export const examQs=(qs,e,extra=false)=>qs.flatMap(q=>q.source.exam===e?[[q.id,q]]:(q.also_in||[]).filter(r=>r.startsWith(e+'-')).map(r=>[r,q])).filter(([r])=>EXTRA.test(r)===extra).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}));
+export const examQs=(qs,e,extra=false)=>qs.flatMap(q=>q.source.exam===e?[[q.id,q]]:(q.also_in||[]).filter(r=>r.startsWith(e+'-')).map(r=>[r,asIn(q,r)])).filter(([r])=>EXTRA.test(r)===extra).sort((a,b)=>a[0].localeCompare(b[0],'en',{numeric:true}));
 export function exam(c,id){
   const {view}=c;
   if(!c.qs.length){view.innerHTML=`<h1>סימולציית בחינה</h1>${c.noPack()}`;view.onclick=e=>{const a=e.target.closest('[data-a]');a&&c.act(a.dataset.a)};return}
@@ -99,8 +102,8 @@ export function exam(c,id){
   const l=examQs(c.qs,id),name=c.topics.exams.find(e=>e.id===id).label,num=r=>r.split('-')[1].replace(/([a-d])$/,(_,x)=>' '+{a:'א',b:'ב',c:'ג',d:'ד'}[x]),sum=l.reduce((a,[r,q])=>a+pt(r,q),0),more=examQs(c.qs,id,true);
   if(X?.id!==id){
     view.innerHTML=`<h1>בחינה ${esc(name)}</h1><section class="panel tm"><p><b>${l.length} סעיפים, ${sum} נקודות.</b> השאלות מופיעות בלי רמזים. פותרים על דף, ובסוף מקבלים פתרון מלא לכל שאלה ונותנים לעצמכם ניקוד.</p>
-    ${X?`<p class="note">יש בחינה אחרת פתוחה. התחלה כאן תסגור אותה.</p>`:''}<h3>כמה זמן?</h3><div class="seg mins" id="mins">${[[120,'קצר'],[180,'רגיל'],[225,'תוספת 25%'],[270,'תוספת 50%']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===(S.state().settings.mins||180)}"><b>${m}</b><span>${l}</span></button>`).join('')}</div><p class="mute">בדקות. הבחינה עצמה נמשכת 3 שעות, עם מחשבון פשוט. הבחירה נשמרת לפעם הבאה.</p>${more.length?`<p class="mute">${/^E1/.test(id)?'שאלה 9 בבחינה הזו הייתה למשרתי מילואים בלבד':'שאלה 5 בבחינה הזו הייתה לקבוצה אחת בלבד'}, ולכן היא לא נכללת בציון. <a href="#/q/${more[0][1].id}">לפתור אותה בנפרד</a></p>`:''}<div class="row"><button class="btn main" data-begin>להתחיל</button><a class="btn text" href="#/exam">לכל הבחינות</a></div></section>`;
-    view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){S.setSetting('mins',+b.dataset.m);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}else{X={id,start:Date.now(),min:+view.querySelector('#mins [aria-pressed=true]').dataset.m,mc:{},pt:{},done:false};keepX();exam(c,id);fitMath(view);scrollTo(0,0)}};return}
+    ${X?`<p class="note">יש בחינה אחרת פתוחה. התחלה כאן תסגור אותה.</p>`:''}<h3>כמה זמן?</h3><div class="seg mins" id="mins">${[[120,'קצר'],[180,'רגיל'],[225,'תוספת 25%'],[270,'תוספת 50%']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${m===(S.state().settings.mins||180)}"><b>${m}</b><span>${l}</span></button>`).join('')}</div><p class="mute">בדקות. הבחינה עצמה נמשכת 3 שעות, והבחירה נשמרת לפעם הבאה.</p><p class="note">${aids(id)}${sum===105?' הניקוד בטופס מסתכם ב־105.':''}</p>${more.length?`<p class="mute">${/^E1/.test(id)?'שאלה 9 בבחינה הזו הייתה למשרתי מילואים בלבד':'שאלה 5 בבחינה הזו הייתה לקבוצה אחת בלבד'}, ולכן היא לא נכללת בציון.</p><details class="sol"><summary>השאלה הזו והפתרון שלה</summary>${more.map(([r,q])=>`<div class="box">${rich(q.body)}</div><details class="sol"><summary>הפתרון המלא</summary>${solution(q)}</details>`).join('')}</details>`:''}<div class="row"><button class="btn main" data-begin>להתחיל</button><a class="btn text" href="#/exam">לכל הבחינות</a></div></section>`;
+    view.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){S.setSetting('mins',+b.dataset.m);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}else if('begin' in b.dataset){X={id,start:Date.now(),min:+view.querySelector('#mins [aria-pressed=true]').dataset.m,mc:{},pt:{},done:false};keepX();exam(c,id);fitMath(view);scrollTo(0,0)}};for(const t of view.querySelectorAll('details'))t.ontoggle=()=>fitMath(t);return}
   const pts=([r,q])=>q.mc?(X.mc[r]===q.mc.answer?pt(r,q):0):X.pt[r],got=l.reduce((a,x)=>a+(pts(x)||0),0),left=l.filter(([r,q])=>!q.mc&&X.pt[r]==null).length;
   const mc=(r,q)=>q.mc.options.map((o,i)=>`<button class="opt ${!X.done?(X.mc[r]===i?'pick1':''):i===q.mc.answer?'ok':X.mc[r]===i?'no':''}" data-r="${r}" data-i="${i}" aria-pressed="${X.mc[r]===i}" ${X.done?'disabled':''}><span class="k">${HEB[i]}</span><span>${rich(o)}</span></button>${X.done?`<div class="why box ${i===q.mc.answer?'':'no'}">${rich(q.mc.why[i])}</div>`:''}`).join('');
   view.innerHTML=`<div class="clock" id="clock"><b>${esc(name)}</b><span id="tm" dir="ltr"></span></div>${X.done?`<section class="panel ${left?'':'tm'}"><h1>${got} מתוך ${sum}</h1><p>${left?`נשארו ${left} סעיפים בלי ניקוד. פתחו את הפתרון, השוו לדף שלכם ובחרו כמה קיבלתם.`:'הניקוד נשמר. סעיפים שלא קיבלו ניקוד מלא נכנסו לבנק הטעויות.'}</p></section>`:''}
@@ -123,8 +126,11 @@ function examList(c){
   c.view.innerHTML=`<h1>סימולציית בחינה</h1><p>12 בחינות אמיתיות מהקורס, עם הניקוד שלהן ועם שעון. כדאי לשמור את שתי האחרונות לשבוע שלפני הבחינה.</p><div class="exams">${[...c.topics.exams].reverse().map(e=>{const l=examQs(c.qs,e.id),r=E[e.id];return `<a class="panel ${X?.id===e.id?'fr':'tm'}" href="#/exam/${e.id}"><h2>${esc(e.label)}</h2><p class="mute">${l.length} סעיפים</p>${X?.id===e.id?'<b>פתוחה, להמשיך</b>':r?`<b>${r.score} מתוך ${r.of}</b>${r.n>1?`<span class="mute"> הטוב ביותר: ${r.best}</span>`:''}`:'<span class="mute">עוד לא נפתרה</span>'}</a>`}).join('')}</div>`;c.view.className='wide';c.view.onclick=null;
 }
 /** Steps with their elaboration, the figure and the final answer. */
-export const steps=(q,n=99,det=true)=>q.solution.slice(0,n).map((s,i)=>`<li class="box"><div>${rich(s)}</div>${det&&q.detail?.[i]?`<div class="det"><b>איך ולמה.</b> ${rich(q.detail[i])}</div>`:''}</li>`).join('');
-// The complete solution of an exam question: every part, with its points, written the way it goes in the exam notebook.
-export const full=q=>q.full.map(x=>`<section class="part">${x.h?`<h3>סעיף ${x.h} ${x.p?`<span class="mute">${x.p} נקודות</span>`:''}</h3>`:''}${x.s.map(s=>`<div class="box">${rich(s.replace(/^(\*\*[^*]*\$[.:]\*\*) (?=\$)/,'$1\n'))}</div>`).join('')}</section>`).join('');
-export const why=q=>`<details class="others"><summary>הסבר לכל שלב: איך ולמה</summary><ol class="path">${steps(q)}</ol></details>`;
-export const solution=q=>`${q.full?full(q):`<ol class="path">${steps(q)}</ol>`}${fig(q.fig)}<div class="say box"><b>תשובה סופית:</b> ${rich(q.answer)}</div>${q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${q.full?why(q):''}`;
+export const steps=(q,n=99,det=true)=>q.solution.slice(0,n).map((s,i)=>`<li class="box"><div>${para(s)}</div>${det&&q.detail?.[i]?`<div class="det"><b>איך ולמה</b>${para(q.detail[i])}</div>`:''}</li>`).join('');
+/** How many steps can be revealed one by one: titled steps of the full solution, or the short path of an American question. */
+export const total=q=>q.full&&!q.mc?q.full.reduce((a,x)=>a+x.s.length,0):q.solution.length;
+// The complete solution, part by part: the idea of the part, then short numbered steps, each with a title. n limits how many steps are shown.
+const step=(s,i)=>{const m=s.match(/^\*\*((?:\$[^$]*\$|[^*$])+)\*\*\s*([\s\S]*)$/),t=m?m[1].replace(/[.:]$/,''):'',b=(m?m[2]:s).replace(/^[,.:]\s*/,'');return `<li class="st box"><h4><span class="no">${i+1}</span><span>${rich(t)}</span></h4>${para(b)}</li>`};
+export const full=(q,n=1e3)=>q.full.map(x=>{const k=Math.min(n,x.s.length);n-=k;return k>0?`<section class="part">${x.h||x.p?`<h3>${x.h?`סעיף ${x.h} `:''}${x.p?`<span class="mute">${x.p} נקודות</span>`:''}</h3>`:''}${x.plan?`<div class="plan box"><b>הרעיון</b>${para(x.plan)}</div>`:''}<ol class="sts">${x.s.slice(0,k).map(step).join('')}</ol></section>`:''}).join('');
+export const why=q=>q.solution.length?`<details class="others"><summary>תקציר לחזרה, עם הערה לכל שלב</summary><ol class="path">${steps(q)}</ol></details>`:'';
+export const solution=q=>`${q.full?full(q):`<ol class="path">${steps(q)}</ol>`}${fig(q.fig)}<div class="say box"><b>תשובה סופית</b>${para(q.answer.replace(/\$;\s+/g,"$$\n"))}</div>${q.note?`<div class="note box"><b>שימו לב:</b> ${rich(q.note)}</div>`:''}${q.full?why(q):''}`;
