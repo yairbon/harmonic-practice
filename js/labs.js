@@ -24,7 +24,7 @@ function series(root){
   const b=root.querySelector('#b'),go=k=>({see,ab,build})[k](b);onSeg(root,'mode',go);see(b);
 }
 function see(root){
-  root.innerHTML=`<label class="mute" for="fn">פונקציה</label><select id="fn">${M.SERIES.map((s,i)=>`<option value="${i}">${['x','|x|','אינדיקטור של \u2066[0, π]\u2069','x − π בחצי הימני','π − x ימין, x שמאל','sin 4|x|','cos x בקטע האמצעי'][i]}</option>`).join('')}</select>
+  root.innerHTML=`<label class="mute" for="fn">פונקציה</label><select id="fn">${M.SERIES.map((s,i)=>`<option value="${i}">${['x','|x|','אינדיקטור של \u2066[0, π]\u2069','x − π בחצי הימני','π − x ימין, x שמאל','\u2066sin 4|x|\u2069','cos x בקטע האמצעי'][i]}</option>`).join('')}</select>
   <div class="lab"><div><p id="t"></p><canvas id="c" role="img" aria-label="גרף הפונקציה והסכום החלקי"></canvas><p class="row"><span class="lg d" style="--c:var(--mute)">ההמשכה המחזורית</span><span class="lg" style="--c:var(--time)">הסכום החלקי</span></p><canvas id="s" role="img" aria-label="מקדמי הטור"></canvas><p class="row"><span class="lg" style="--c:var(--freq)">${L('a_n')}</span><span class="lg" style="--c:var(--time)">${L('b_n')}</span></p></div>
   <div>${ctl('N','סדר N',1,60,1,9)}${ctl('p','נקודה '+L('x_0'),-3.5,3.5,.01,0)}<div class="row"><button class="chip" data-x="0">${L('x_0=0')}</button><button class="chip" data-x="${PI}">${L('x_0=\\pi')}</button></div>
   <div class="card"><h3>נחשו לפני שמגלים</h3><p>לאן הטור מתכנס ב־${L('x_0')}? והאם ההתכנסות בכל הקטע במידה שווה?</p><button class="btn" id="rv">הצגת התשובה</button><div id="a"></div></div><p id="r" class="read" aria-live="polite"></p></div></div>`;
@@ -36,9 +36,9 @@ function see(root){
     const v=M.partial(co,N,x0);P.dot(x0,v,'--time');if(open)P.dot(x0,M.dirichlet(S.f,x0),'--freq',6,true);
     Q.begin();for(let n=0;n<=20;n++){const on=n<=N;if(on){Q.stem(n-.14,n?co.a[n]:co.a[0]/2,'--freq',{r:3});if(n)Q.stem(n+.14,co.b[n],'--time',{r:3})}}
     $('r').innerHTML=`<span>${L(`S_{${N}}(x_0)`)} = <span dir="ltr">${fx(v)}</span></span><span>${L('\\frac{a_0}2')} = <span dir="ltr">${fx(co.a[0]/2)}</span></span>`;
-    if(open){const u=S.jumps.length===0,d=M.dirichlet(S.f,x0);$('a').innerHTML=`<p class="say">הטור מתכנס ב־${L('x_0')} ל־<b dir="ltr">${fx(d)}</b>, ממוצע הגבולות החד־צדדיים. ${u?'ההמשכה המחזורית רציפה והנגזרת רציפה למקוטעין, ולכן ההתכנסות <b>במידה שווה</b>.':'יש קפיצה '+S.jumps.map(j=>j==='in'?'ב־0':'בתפר ±π').join(' וגם ')+', ולכן ההתכנסות <b>אינה במידה שווה</b>. ליד הקפיצה נשארת חריגה של כ־9% מגודלה, גם כש־N גדל.'}</p>`}else $('a').innerHTML='';
+    if(open){const u=S.jumps.length===0,d=M.dirichlet(S.f,x0);$('a').innerHTML=`<p class="say">הטור מתכנס ב־${L('x_0')} ל־<b dir="ltr">${fx(d)}</b>, ממוצע הגבולות החד־צדדיים. ${u?'ההמשכה המחזורית רציפה והנגזרת רציפה למקוטעין, ולכן ההתכנסות <b>במידה שווה</b>.':'יש קפיצה '+S.jumps.map(j=>j==='in'?'ב־0':'בתפר \u2066±π\u2069').join(' וגם ')+', ולכן ההתכנסות <b>אינה במידה שווה</b>. ליד הקפיצה נשארת חריגה של כ־9% מגודלה, גם כש־N גדל.'}</p>`}else $('a').innerHTML='';
   };
-  const load=i=>{S=M.SERIES[i];co=M.fourier(S.f,S.br,60);let m=0;for(let x=-PI;x<PI;x+=.01)m=Math.max(m,abs(S.f(x)));const lo=S.id==='step'?-.3*m:-1.3*m;P.y=[S.id==='half'?-.25:S.id==='abs'?-.5:lo,1.3*m];const k=Math.max(...co.a.slice(1).map(abs),abs(co.a[0]/2),...co.b.map(abs))*1.15;Q.y=[-k,k];$('t').innerHTML=L('\\displaystyle '+S.tex);open=false;draw()};
+  const load=i=>{S=M.SERIES[i];co=M.fourier(S.f,S.br,60);let m=0;for(let x=-PI;x<PI;x+=.01)m=Math.max(m,abs(S.f(x)));const lo=S.id==='step'?-.3*m:-1.3*m;P.y=[S.id==='half'?-.25:S.id==='abs'?-.5:lo,1.3*m];const k=Math.max(...co.a.slice(1).map(abs),abs(co.a[0]/2),...co.b.map(abs))*1.15;Q.y=[-k,k];$('t').innerHTML=L('\\displaystyle '+S.tex);open=false;$('rv').textContent='הצגת התשובה';draw()};
   $('fn').onchange=e=>load(+e.target.value);$('N').oninput=draw;$('p').oninput=e=>{x0=+e.target.value;for(const k of [-PI,PI])if(abs(x0-k)<.006)x0=k;draw()};
   root.onclick=e=>{const c=e.target.closest('[data-x]');if(c){x0=+c.dataset.x;$('p').value=x0;draw()}};
   P.drag(x=>{x0=Math.max(-3.5,Math.min(3.5,x));for(const k of [-PI,0,PI])if(abs(x0-k)<.06)x0=k;$('p').value=x0;draw()});
@@ -55,13 +55,13 @@ function ab(root){
     P.begin().line(x=>M.periodic(f,x),'--mute',{w:1.6,dash:[5,4],jump:.35}).line(x=>M.partial(co,25,x),'--time');
     for(const [x,g] of [[0,A-B-1],[PI,A-B*PI*PI+A*PI-B-1]])if(abs(g)>.08)for(const e of [-1e-6,1e-6])P.dot(x,M.periodic(f,x+e),'--bad',5,true)};
   $('A').oninput=$('B').oninput=()=>{draw();$('a').innerHTML=''};
-  $('ck').onclick=()=>{const [A,B]=v(),g0=A-B-1,g1=A-B*PI*PI+A*PI-B-1,ok=abs(g0)<.03&&abs(g1)<.12;$('a').innerHTML=`<p class="say ${ok?'ok':'bad'}">${ok?'נכון. גם ב־0 וגם בתפר אין קפיצה, ולכן ההתכנסות במידה שווה.':`קפיצה ב־0: <b dir="ltr">${fx(g0,2)}</b>. קפיצה בתפר: <b dir="ltr">${fx(g1,2)}</b>. שתיהן צריכות להתאפס.`}</p>`};
+  $('ck').onclick=()=>{const [A,B]=v(),g0=A-B-1,g1=A-B*PI*PI+A*PI-B-1,ok=abs(g0)<.03&&abs(g1)<.08;$('a').innerHTML=`<p class="say ${ok?'ok':'bad'}">${ok?`נכון, עד כדי דיוק המחוון. הערכים המדויקים הם ${L('A=\\frac\\pi{\\pi-1}')} ו־${L('B=\\frac1{\\pi-1}')}. אז אין קפיצה ב־0 ובתפר, ולכן ההתכנסות במידה שווה.`:`קפיצה ב־0: <b dir="ltr">${fx(g0,2)}</b>. קפיצה בתפר: <b dir="ltr">${fx(g1,2)}</b>. שתיהן צריכות להתאפס.`}</p>`};
   $('sl').onclick=()=>{$('B').value=1/(PI-1);$('A').value=PI/(PI-1);draw();$('a').innerHTML=`<p class="say">רציפות ב־0: ${L('A=B+1')}. תפר: ${L('A-B\\pi^2=-A\\pi+B+1')}. לכן ${L('A=\\frac{\\pi}{\\pi-1},\\ B=\\frac1{\\pi-1}')}. זו שאלה 30 במאגר האמריקאי, ומשפחה קרובה לה הופיעה בשתי בחינות 2025-26 ב.</p>`};
   draw();redraw=draw;
 }
 function build(root){
   const opts=[M.SERIES[0],{id:'sq',f:x=>x>=0?1:-1,br:[-PI,0,PI],k:'b'},M.SERIES[1]],kind=S=>S.id==='abs'?'a':'b';let S=M.SERIES[0],co,c;
-  root.innerHTML=`<p>גררו את הקווים בגרף התחתון עד שהסכום יתאים לקו המקווקו. המרחק הוא ${L('\\|f-T\\|^2=\\frac1\\pi\\int_{-\\pi}^{\\pi}(f-T)^2dx')}.</p><div class="lab"><div><canvas id="c" role="img" aria-label="פונקציית המטרה והסכום שנבנה"></canvas><canvas id="s" role="slider" tabindex="0" aria-label="מקדמים לגרירה" aria-valuetext=""></canvas></div><div><p class="read" id="r" aria-live="polite"></p><div class="row"><button class="btn main" id="ck">בדיקה</button><button class="btn" id="nx">פונקציה אחרת</button><button class="btn text" id="sl">הצגת ההיטל</button></div><div id="a"></div></div></div>`;
+  root.innerHTML=`<p>גררו את הקווים בגרף התחתון עד שהסכום יתאים לקו המקווקו. ריבוע המרחק הוא</p>${D('\\|f-T\\|^2=\\frac1\\pi\\int_{-\\pi}^{\\pi}(f-T)^2dx')}<div class="lab"><div><canvas id="c" role="img" aria-label="פונקציית המטרה והסכום שנבנה"></canvas><canvas id="s" role="slider" tabindex="0" aria-label="מקדמים לגרירה" aria-valuetext=""></canvas></div><div><p class="read" id="r" aria-live="polite"></p><div class="row"><button class="btn main" id="ck">בדיקה</button><button class="btn" id="nx">פונקציה אחרת</button><button class="btn text" id="sl">הצגת ההיטל</button></div><div id="a"></div></div></div>`;
   const $=$$(root),P=new Plot($('c'),{x:[-3.6,3.6],y:[-4,4],h:220,xt:PIT}),Q=new Plot($('s'),{x:[.4,6.6],y:[-3,3],h:200,xt:[1,2,3,4,5,6]});let sel=1;
   const T=x=>{let s=kind(S)==='a'?co.a[0]/2:0;for(let n=1;n<=6;n++)s+=c[n]*(kind(S)==='a'?cos(n*x):sin(n*x));return s},real=n=>co[kind(S)][n];
   const err=()=>{let s=M.integrate(x=>S.f(x)**2,-PI,PI,4000)/PI-(kind(S)==='a'?co.a[0]**2/2:0),m=s;for(let n=1;n<=6;n++){m-=real(n)**2;s+=c[n]**2-2*c[n]*real(n)}return [s,m]};
@@ -81,7 +81,7 @@ function transform(root){
   const P=new Plot($('c'),{x:[-6,6],y:[-1.15,1.25],h:200,xt:[-4,-2,0,2,4]}),Q=new Plot($('s'),{x:[-12,12],y:[-.5,1],h:210,xt:[-8,-4,0,4,8]});
   const val=()=>({a:+$('a').value,b:+$('b').value,c:+$('k').value});
   const draw=()=>{const p=val(),g=M.gOf(B,p),G=M.GOf(B,p);$('ao').textContent=fx(p.a,2);$('bo').textContent=fx(p.b,2);$('ko').textContent=fx(p.c,1);
-    P.begin().line(g,'--time',{jump:.7});
+    const R=Math.max(6,abs(p.b/p.a)+4);P.x=[-R,R];P.xt=R>6?[-10,-5,0,5,10].filter(t=>abs(t)<R):[-4,-2,0,2,4];P.begin().line(g,'--time',{jump:.7});
     const T=goal&&M.GOf(B,goal);let m=.05;for(let w=-12;w<=12;w+=.1){m=Math.max(m,Math.hypot(G(w).re,G(w).im));if(T)m=Math.max(m,Math.hypot(T(w).re,T(w).im))}Q.y=[-m*1.1,m*1.15];Q.begin();
     if(T)Q.line(w=>T(w).re,'--freq',{w:1.8,dash:[5,4]}).line(w=>T(w).im,'--ok',{w:1.8,dash:[5,4]});else Q.line(w=>Math.hypot(G(w).re,G(w).im),'--mute',{w:1.6,dash:[5,4]});
     Q.line(w=>G(w).re,'--freq').line(w=>G(w).im,'--ok',{w:2});
@@ -100,12 +100,12 @@ function transform(root){
 }
 function conv(root){
   root.innerHTML=`<div class="chips" id="fn">${['שני מלבנים','דעיכה וסינוס','רמפה והשיקוף שלה','זוגית ואי־זוגית'].map((s,i)=>`<button class="chip" data-i="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div><p id="t"></p>
-  <div class="lab"><div><canvas id="c" role="img" aria-label="שתי הפונקציות ומכפלתן"></canvas><p class="row"><span class="lg" style="--c:var(--time)">${L('f(t)')}</span><span class="lg" style="--c:var(--freq)">${L('g(x-t)')}</span><span class="lg" style="--c:var(--ok)">המכפלה</span></p><canvas id="s" role="img" aria-label="תוצאת הקונבולוציה"></canvas></div>
+  <div class="lab"><div><canvas id="c" role="img" aria-label="שתי הפונקציות ומכפלתן"></canvas><p class="row"><span class="lg" style="--c:var(--time)">${L('f(t)')}</span><span class="lg" style="--c:var(--freq)">${L('g(x-t)')}</span><span class="lg" style="--c:var(--ok)" id="lp">המכפלה</span></p><canvas id="s" role="img" aria-label="תוצאת הקונבולוציה"></canvas></div>
   <div>${ctl('x','x',-4,4,.05,-2.5)}<p id="r" class="read" aria-live="polite"></p><div class="card"><h3>חשבו ובדקו</h3><p id="qq"></p><div class="row"><input type="number" step="any" inputmode="decimal" id="in" aria-label="התשובה שלך" style="flex:1;width:auto" dir="ltr"><button class="btn main" id="ck">בדיקה</button></div><div id="a" aria-live="polite"></div></div></div></div>`;
   const $=$$(root);let C,x=0,full=false,ask;
   const P=new Plot($('c'),{x:[-4,4],y:[-1,1],h:190}),Q=new Plot($('s'),{x:[-4,4],y:[-1,1],h:170});let tab=[];
   const at=v=>{const i=(v-C.t[0])/(C.t[1]-C.t[0])*200,k=Math.max(0,Math.min(199,Math.floor(i)));return tab[k]+(tab[k+1]-tab[k])*(i-k)};
-  const draw=()=>{$('xo').textContent=fx(x,2);const g=t=>C.g(x-t);P.begin().area(t=>C.f(t)*g(t),'--ok').line(C.f,'--time',{jump:.6}).line(g,'--freq',{jump:.6});
+  const draw=()=>{$('xo').textContent=fx(x,2);const g=t=>C.g(x-t);const k3=C.id==='ramp'?3:1;$('lp').textContent=k3>1?'המכפלה, בשליש מהגובה':'המכפלה';P.begin().area(t=>C.f(t)*g(t)/k3,'--ok').line(C.f,'--time',{jump:.6}).line(g,'--freq',{jump:.6});
     Q.begin();if(full)Q.line(at,'--mute',{w:1.5,dash:[5,4]});if(x>C.t[0])Q.line(at,'--ok',{to:x});Q.dot(x,at(x),'--ok');
     const lo=Math.max(C.sup[0],x-C.sup[3]),hi=Math.min(C.sup[1],x-C.sup[2]);$('r').innerHTML=`<span>${L('(f*g)(x)')} = <b dir="ltr">${fx(at(x),2)}</b></span><span>${C.sup[1]>10&&C.sup[0]<-10?'התומך: כל הישר':hi<=lo?'התומכים לא נחתכים':`גבולות: <span dir="ltr">${fx(lo,2)} ≤ t ≤ ${fx(hi,2)}</span>`}</span>`};
   const load=i=>{C=M.CONV[i];tab=Array.from({length:201},(_,k)=>M.convAt(C,C.t[0]+(C.t[1]-C.t[0])*k/200));full=false;

@@ -76,8 +76,8 @@ export const modes=k=>`<nav class="seg wideseg modes" aria-label="סוג התר�
 // The words by which a solution names a theorem.
 const SAID={cs:/קושי.שוורץ/,para:/המקבילית|פולריזציה/,pyth:/פיתגורס המוכלל/,coef:/יחידות המקדמים/,projprop:/פיתגורס(?! המוכלל)/,best:/הקירוב הטוב ביותר|היטל/,gs:/גרם.שמידט/,bessel:/בסל/,rl:/רימן.לבג/,dirichlet:/דיריכלה/,kernel:/גרעין דיריכלה/,diff:/(גזיר\S*|לגזור|גוזרים|נגזר\S*)( הטור| את הטור)? איבר.איבר/,int:/(אינטגרצי\S*|מאנטגרים|לאנטגר|אינטגרל)( את הטור| הטור)? איבר.איבר/,inv:/ההיפוך|ההתמרה ההפוכה/,planch:/פלנשרל/,conv:/משפט הקונבולוציה/,uniq:/חד.חד.ערכי/};
 // Where the names in the solution are not enough. ADD joins the list, ONLY replaces it; an empty list means that the definition alone is used.
-const ADD={'E01-3':['ft-shift'],'E02-3a':['uni-nec'],'E03-4':['ft-x'],'E04-4':['ft-x'],'E06-3b':['ft-diff'],'E07-5':['ft-diff'],'E08-5':['uniq'],'E09-1':['coefrules'],'E10-4':['uniq'],'E12-8b':['uniq'],'MC-12':['hilb'],'MC-26':['dirichlet','diff'],'MC-39':['ft-diff'],'MC-44':['ft-x'],'MC-46':['ft-x'],'MC-47':['ft-symm'],'MC-55':['conv','uniq'],'MC-60':['conv','uniq']},
- ONLY={'MC-43':['ft-shift','ft-x'],'E12-9':['ft-shift','inv'],'E02-1a':[],'MC-01':[],'MC-02':[],'MC-04':[],'HW-1-1':[],'HW-1-2':[]};
+const ADD={'E01-3':['ft-shift'],'E01-3d':['ft-shift'],'E02-4':['ft-shift'],'HW-2-4':['indep'],'HW-5-1':['coefrules'],'HW-5-2':['coefrules'],'BK-190':['ft-cont'],'MC-33':['dirichlet'],'MC-53':['ft-diff'],'MC-59':['ft-shift'],'E02-3a':['uni-nec'],'E03-4':['ft-x'],'E04-4':['ft-x'],'E06-3b':['ft-diff'],'E07-5':['ft-diff'],'E08-5':['uniq'],'E09-1':['coefrules'],'E10-4':['uniq'],'E12-8b':['uniq'],'MC-12':['hilb'],'MC-26':['dirichlet','diff'],'MC-39':['ft-diff'],'MC-44':['ft-x'],'MC-46':['ft-x'],'MC-47':['ft-symm'],'MC-55':['conv','uniq'],'MC-60':['conv','uniq','ft-shift']},
+ ONLY={'E01-2b':['fsclosed','parseval'],'MC-43':['ft-shift','ft-x'],'E12-9':['ft-shift','inv'],'E02-1a':[],'MC-01':[],'MC-02':[],'MC-04':[],'HW-1-1':[],'HW-1-2':[]};
 /** Theorems for a question: the ones its solution names, and then the others of its topics. */
 export function related(c,q){
   const f=q.first_step,text=JSON.stringify([f.options[f.answer],f.explanation,q.solution,q.full]),mine=t=>t.topics.some(x=>q.topics.includes(x)),pick=l=>l.map(i=>c.G.theorems.find(t=>t.id===i));
@@ -156,7 +156,7 @@ const bar=()=>`<div class="row sp"><span class="mute">${D.i+1} מתוך ${D.l.le
 function end(c){const {ok,l}=D;D=null;c.view.innerHTML=`<h1>${ok} מתוך ${l.length}</h1><section class="panel"><p>${ok===l.length?'הכול נכון.':'מה שלא יצא נשמר, ויחזור בסבב הבא.'}</p><div class="row"><a class="btn main" href="#/drill" data-again>עוד סבב</a><a class="btn" href="#/">לדף הבית</a></div></section>`;c.view.onclick=e=>{if(e.target.closest('[data-again]')){e.preventDefault();drill(c);scrollTo(0,0)}}}
 
 /* ---------- exam simulation ---------- */
-const XK='harmonic.exam';let X=null,C=null;const readX=()=>{try{X=JSON.parse(localStorage.getItem(XK));if(!X?.id||!X.mc||!X.pt)X=null}catch{X=null}};readX();
+const XK='harmonic.exam';let X=null,C=null;const readX=()=>{try{X=JSON.parse(localStorage.getItem(XK));const o=v=>v&&typeof v==='object';if(!X?.id||!o(X.mc)||!o(X.pt)||!Number.isFinite(X.start)||!Number.isFinite(X.min))X=null;else for(const k of ['look','log'])if(!o(X[k]))delete X[k]}catch{X=null}};readX();
 globalThis.addEventListener?.('storage',e=>{if(e.key===XK||e.key===null){readX();const m=location.hash.match(/^#\/exam(?:\/(.+))?$/);if(m&&C){const y=scrollY;exam(C,m[1]);fitMath(C.view);scrollTo(0,y)}}});
 /** A page that must not be reloaded for an update: a drill round or an open exam. */
 export const busy=()=>!!D||!!X&&!X.done&&/^#\/exam\//.test(location.hash);

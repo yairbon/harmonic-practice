@@ -41,6 +41,7 @@ section+section{margin-top:28px}
 .md{display:block;direction:ltr;overflow-x:auto;overflow-y:hidden;margin:.6rem 0;padding:4px 2px;scrollbar-width:thin}
 .md .katex-display{margin:0}
 .md .katex-display>.katex{white-space:nowrap}
+.held{display:inline-block;white-space:nowrap}
 .tap{display:block;padding:9px 0;margin:-9px 0}
 .m.long{mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 20px),transparent);padding-inline-end:20px}
 .md.long{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);padding-inline-end:28px}

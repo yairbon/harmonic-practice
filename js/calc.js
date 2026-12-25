@@ -87,7 +87,7 @@ export function check(src,f){
   if(same(u,c.map(z=>mul(z,z))))return say('נראה שזה הריבוע של התשובה. נשאר להוציא שורש.');
   if(same(mulAll(u),c))return say('נראה שהוצאתם שורש אחד מיותר.');
   if(f.v?.length===1){const o={...f,p:f.p.map(q=>q.map(y=>-y))};const m=vals(n,o);if(fine(m)&&same(m,c))return say('זו התשובה אחרי החלפת $'+(GREEK[f.v[0]]||f.v[0])+'$ בנגדי שלו. בדקו את סימן ההזזה או השיקוף.')}
-  if(f.v&&!c.every(z=>abs(add(z,neg(c[0])))<1e-6)){const d=add(u[0],neg(c[0]));if(u.every((z,i)=>abs(add(add(z,neg(c[i])),neg(d)))<1e-6))return say('ההבדל הוא קבוע. בדקו את האיבר הקבוע.');const q=div(u[0],c[0]);if(same(u,c.map(z=>mul(q,z))))return say('התלות במשתנה נכונה, אבל הגורם הקבוע שגוי.')}
+  if(f.v&&!c.every(z=>abs(add(z,neg(c[0])))<1e-6)){const d=add(u[0],neg(c[0]));if(u.every((z,i)=>abs(add(add(z,neg(c[i])),neg(d)))<1e-6))return say('ההבדל הוא קבוע. בדקו את האיבר הקבוע.');const q=div(u[0],c[0]);if(same(u,c.map(z=>mul(q,z))))return say('התלות במשתנה נכונה, אבל הגורם הקבוע שגוי.'+(/\/\s*\([^()]*\)\s*[a-zπ√(]/i.test(src)?' אם הכול במכנה, כתבו סוגריים סביב כל המכנה.':''))}
   return say(null);
 }
 const mulAll=u=>u.map(z=>mul(z,z));

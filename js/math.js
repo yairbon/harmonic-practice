@@ -52,6 +52,16 @@ export function lines(t,level=1){
   push(false);
   return `\\begin{aligned}${out.map(([c,s])=>'&'+(c?'\\quad ':'')+s.replace(/^(\s|\\quad(?![a-zA-Z]))+|(\s|\\quad(?![a-zA-Z]))+$/g,'')).join('\\\\[4pt]')}\\end{aligned}`;
 }
+/** A line may break between terms, but not inside open parentheses, unless the parentheses alone are wider than the line. */
+function hold(m,W){
+  const h=m.querySelector('.katex-html');if(!h||h.dataset.held)return;h.dataset.held=1;let d=0,run=null,last=null;
+  for(const b of [...h.children]){
+    if(d>0&&!run){run=document.createElement('span');run.className='held';last.before(run);run.append(last)}
+    if(run)run.append(b);
+    for(const c of b.textContent)d+=c==='('||c==='['?1:c===')'||c===']'?-1:0;
+    if(d<=0){d=0;run=null}last=b}
+  for(const r of h.querySelectorAll('.held'))if(r.getBoundingClientRect().width>W)r.replaceWith(...r.childNodes);
+}
 /** Marks formulas wider than their container so they scroll instead of stretching the page. */
 export function fitMath(root){
   // Reading and writing alternate in whole passes: one layout per pass, not one per formula.
@@ -61,7 +71,7 @@ export function fitMath(root){
   // Short formulas stay on one line; a long one may break between terms, and scrolls only if one term is too wide.
   for(const x of l)x.m.classList.add('nb');
   for(const x of l)x.w=width(x.m);
-  for(const x of l)if(x.w>x.W*.6)x.m.classList.remove('nb');
+  for(const x of l)if(x.w>x.W*.6){x.m.classList.remove('nb');if(x.w>x.W)hold(x.m,x.W)}
   for(const x of l)x.w=width(x.m);
   l=l.filter(x=>x.w>x.W);
   for(const x of l)x.m.style.fontSize=`${Math.max(76,Math.floor(97*x.W/x.w))}%`;
