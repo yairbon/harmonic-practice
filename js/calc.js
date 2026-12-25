@@ -13,7 +13,8 @@ const NAMES=[...Object.keys(FN),'pi'].sort((a,b)=>b.length-a.length);
 export class Bad extends Error{}
 const FR={'½':'(1/2)','⅓':'(1/3)','⅔':'(2/3)','¼':'(1/4)','¾':'(3/4)','⅛':'(1/8)','⅜':'(3/8)','⅝':'(5/8)','⅞':'(7/8)','⅕':'(1/5)','⅖':'(2/5)','⅗':'(3/5)','⅘':'(4/5)','⅙':'(1/6)','⅚':'(5/6)','⅐':'(1/7)','⅑':'(1/9)','⅒':'(1/10)'},FRS=Object.keys(FR).join(''),SUP={'⁻':'-','⁺':'+','ⁿ':'n','⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9};
 function lex(s,vars){
-  s=s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ]+/g,m=>'^('+[...m].map(c=>SUP[c]).join('')+')').replace(new RegExp(`(\\d+)([${FRS}])`,'g'),(_,n,c)=>`(${n}+${FR[c]})`).replace(new RegExp(`[${FRS}]`,'g'),c=>FR[c]).replace(/[−–—‐‑]/g,'-').replace(/[·×∙⋅•]/g,'*').replace(/[÷:⁄∕]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[ωΩ]/g,'w').replace(/α/g,'a').replace(/δ/g,'d').replace(/\*\*/g,'^').replace(/[[{]/g,'(').replace(/[\]}]/g,')');
+  // A leading = and a closing full stop belong to the sentence, not to the expression.
+  s=s.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/^=\s*/,'').replace(/\s*\.$/,'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ]+/g,m=>'^('+[...m].map(c=>SUP[c]).join('')+')').replace(new RegExp(`(\\d+)([${FRS}])`,'g'),(_,n,c)=>`(${n}+${FR[c]})`).replace(new RegExp(`[${FRS}]`,'g'),c=>FR[c]).replace(/[−–—‐‑]/g,'-').replace(/[·×∙⋅•]/g,'*').replace(/[÷:⁄∕]/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/[ωΩ]/g,'w').replace(/α/g,'a').replace(/δ/g,'d').replace(/\*\*/g,'^').replace(/[[{]/g,'(').replace(/[\]}]/g,')');
   const out=[],push=x=>out.push({...x,sp:i>0&&/\s/.test(s[i-1])});let i=0;
   while(i<s.length){
     const r=s.slice(i);let m;
