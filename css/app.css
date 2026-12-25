@@ -228,3 +228,16 @@ section+section.stage,.stage{margin:20px 0 0;scroll-margin:64px 0 96px;outline:0
 .qlink{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start;background:none;border:0;border-top:1px solid var(--line);padding:8px;color:inherit;font:inherit;cursor:pointer}.qlink small{display:block;color:var(--mute)}.qlink .st{flex:none;font-size:.82em;color:var(--mute)}.qlink .st.ok{color:var(--act)}.wq .mute,.wn{margin:0;padding:6px 14px 12px}
 /* intuition */
 .intu h4{margin:12px 0 4px}.intu>h3{margin:18px 0 4px}.intu .panel{margin:0 0 12px}.intu .lead{margin:6px 0}
+
+.flag{display:flex;min-height:40px;padding:0;margin-top:2px}.flag[aria-pressed=true]{font-weight:700}
+/* a wide landscape screen: the question stays beside the work on it */
+@media(min-width:960px) and (orientation:landscape){
+ main.solve{max-width:1180px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:28px;align-content:start}
+ .solve>.qbar,.solve>.go{grid-column:1/-1}
+ .qside{position:sticky;top:56px;align-self:start;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;min-width:0}
+ .qmain{min-width:0}.qmain>:first-child{margin-top:4px}
+ .qside .bt.clip{max-height:none;mask-image:none;-webkit-mask-image:none}.qside .body>.btn,.solve .go [data-help=body]{display:none}
+}
+/* twenty-seven topics do not fit a phone in one row and still be tapped */
+@media(max-width:599px){.big{display:grid;grid-template-columns:repeat(14,1fr);height:auto;row-gap:10px;border-bottom:0}.big button{height:76px;border-bottom:2px solid var(--mute);border-radius:0}.bigax{justify-content:center}.bigax span:not(:nth-child(2)){display:none}}
+.lostrow{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:8px 0}.lostrow small{display:block;color:var(--mute)}
