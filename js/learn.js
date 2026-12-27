@@ -38,7 +38,7 @@ function pathHTML(c){
   // A question sits in the week where the last of its topics is taught, under every topic of that week it needs.
   const mark=q=>P[q.id]?`<span class="st ${P[q.id].last==='good'?'ok':'half'}">${P[q.id].last==='good'?'נפתר':'לחזור'}</span>`:'';
   const ask=q=>`<li><button class="qlink" data-q="${q.id}"><span>${rich(q.title)}<small>${esc(q.source.label)}</small></span>${mark(q)}</button></li>`;
-  const kind={homework:0,exam:1,american:2,booklet:3},inWeek=w=>c.qs.filter(q=>q.week===w).sort((a,b)=>kind[a.source.type]-kind[b.source.type]||a.id.localeCompare(b.id));
+  const kind={homework:0,tutorial:.5,exam:1,american:2,booklet:3},inWeek=w=>c.qs.filter(q=>q.week===w).sort((a,b)=>kind[a.source.type]-kind[b.source.type]||a.id.localeCompare(b.id));
   const row=(t,W)=>{const q=W.filter(x=>x.topics.includes(t.id)),later=c.qs.filter(x=>x.topics.includes(t.id)&&x.week>t.week).length;
     const more=later?`${later===1?'עוד שאלה אחת':`עוד ${later} שאלות`} עם הנושא הזה מחכות בשבועות הבאים, כי צריך בהן גם חומר מאוחר יותר.`:'';
     return `<li class="${done(t)?'on':t===nx?'cur':''}"><a href="#/guide/${t.id}"><h3>${esc(t.name)}</h3><div class="meta">${pri(t)}<span>${often(t)}</span></div><p class="box">${rich(c.G.guides[t.id].imp)}</p></a>${q.length?`<details class="wq"><summary>${q.length===1?'שאלה אחת':`${q.length} שאלות`} לשבוע הזה</summary><ol>${q.map(ask).join('')}</ol>${more?`<p class="mute">${more}</p>`:''}</details>`:c.qs.length?`<p class="mute wn">${more||'במאגר אין שאלה על הנושא הזה.'}</p>`:''}</li>`};
